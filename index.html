@@ -146,6 +146,8 @@
   .kaydir { display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px; padding: 0 16px; scrollbar-width: none; } .kaydir button { flex: none; min-height: 48px; padding: 0 15px; font-size: 15px; font-weight: 500; } .kaydir button[aria-pressed="true"] { background: var(--murekkep); color: #fff; }
   .sahne { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 24px 12px 10px; background: #dfe0e4; border-radius: 20px; }
   #kagit { position: relative; max-width: 100%; padding: 6px; background: #fff; border-radius: 4px; } #kagit canvas { display: block; max-width: 100%; height: auto; } #kagit b { display: none; } #kagit[data-rulo^="kirmizi"] { padding: 0; } #kagit[data-rulo^="kirmizi"] canvas { mix-blend-mode: multiply; background: none; } #kagit[data-rulo^="kirmizi"] b { position: absolute; top: 0; left: 0; display: grid; place-items: center; color: #fff; font-size: 20px; line-height: 1; letter-spacing: .06em; } #kagit[data-rulo="kirmizi yan"] b { writing-mode: vertical-rl; rotate: 180deg; font-size: 17px; }
+  /* gondol rulosunda hazır basılı olanlar (yalnız önizlemede): hücre başlıkları ve ortadaki çizgi */
+  #kagit[data-rulo="kirmizi yan"]::before, #kagit[data-rulo="kirmizi yan"]::after { position: absolute; top: 8%; z-index: 1; font-size: 9px; line-height: 1; color: #55585e; pointer-events: none; } #kagit[data-rulo="kirmizi yan"]::before { content: "peşin fiyat"; left: 15.5%; } #kagit[data-rulo="kirmizi yan"]::after { content: "taksitli fiyat"; left: 57.5%; }
   #basOlcu { font-size: 15px; color: #505358; } #basGez { display: flex; align-items: center; gap: 6px; margin-top: -8px; font-weight: 500; font-variant-numeric: tabular-nums; } #basGez button { min-height: 48px; width: 52px; padding: 0; background: none; }
   .ayar { background: var(--kagit); border-radius: 16px; overflow: hidden; } .ayar > * { display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 4px 12px 4px 16px; } .ayar > * + * { border-top: 1px solid var(--cizgi); } .ayar span { flex: 1; } .ayar select, .ayar input:not([type="checkbox"]), #basYaziciSec { min-height: 48px; margin: 0; padding: 0 10px; background-color: var(--dolgu); border: 0; border-radius: 10px; font-weight: 500; } .ayar select { flex: none; width: auto; max-width: 62%; padding: 0 36px 0 14px; } .ayar input:not([type="checkbox"]) { text-align: center; font-variant-numeric: tabular-nums; } .ayar input[type="number"] { width: 62px; -moz-appearance: textfield; appearance: textfield; } .ayar input::-webkit-inner-spin-button { display: none; } #basYaziciSec { max-width: 200px; overflow-wrap: anywhere; } #basYaziciSec b { font-weight: 500; }
   [role="switch"] { appearance: none; -webkit-appearance: none; flex: none; position: relative; width: 51px; height: 31px; border-radius: 16px; background: #8b8e94; cursor: pointer; transition: background .15s; } [role="switch"]::after { content: ""; position: absolute; left: 2px; top: 2px; width: 27px; height: 27px; border-radius: 14px; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .25); transition: transform .15s; } [role="switch"]:checked { background: #188a50; } [role="switch"]:checked::after { transform: translateX(20px); }
@@ -345,6 +347,8 @@
         <label id="basYaziSatir"><span id="basYaziAd"></span><input id="basYazi" type="checkbox" role="switch"></label>
         <label><span>Okutunca kendiliğinden ekle</span><input id="basOto" type="checkbox" role="switch"></label>
       </div>
+      <p id="yaziciBilgi" class="soluk"></p>
+      <button id="olcuBas" hidden>Ölçü etiketi bas</button>
       <h3>Sıradakiler</h3>
       <ul id="basSiraListe"></ul>
       <button id="basBosalt">Sırayı boşalt</button>
@@ -359,7 +363,7 @@
     <input id="elle" inputmode="numeric" autocomplete="off" enterkeyhint="go" placeholder="Generic No ya da barkod" aria-label="Generic No ya da barkod" aria-describedby="elleIpucu">
     <p id="elleIpucu" class="soluk">9 haneliyse son 6'sı yeter. Kutudaki 12 haneliyse tamamını yaz.</p>
     <button id="elleDugme" class="ana">Bak</button>
-    <label class="sec" for="elleAd" style="margin:8px 0 0">Numarayı bilmiyorsan modelini yaz<input id="elleAd" class="alan" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Örnek: RAISE"></label>
+    <label class="sec" for="elleAd" style="margin:8px 0 0">Numarayı bilmiyorsan modelini yaz<input id="elleAd" class="alan" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Örnek: ZİRVE"></label>
     <div id="elleSonuc" class="grup" hidden></div>
   </div>
 </div>

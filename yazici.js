@@ -3,7 +3,8 @@
 const SERVIS = "38eb4a80-c570-11e3-9507-0002a5d5c51b", OKUMA = "38eb4a81-c570-11e3-9507-0002a5d5c51b", YAZMA = "38eb4a82-c570-11e3-9507-0002a5d5c51b";
 const PARCA = 180; // tek seferde yazılan bayt: telefonların ortak en küçük paketine sığar
 const bt = () => globalThis.navigator?.bluetooth;
-let aygit = null, mesgul = false;
+let aygit = null, mesgul = false, bilgi = "";
+export const yaziciBilgi = () => bilgi;
 
 export const bluetoothVar = () => typeof bt()?.requestDevice === "function";
 export const yaziciHazir = () => !!aygit;
@@ -23,7 +24,8 @@ const sureli = (is, ms, yazi) => { let z; return Promise.race([is, new Promise((
 export const yaziciDene = () => yazdir(null, null);
 /** Dönen: "" = yazıcıya gitti, yoksa hata yazısı. ilerleme(0..100). zpl null ise yalnız durum sorulur. */
 export async function yazdir(zpl, cpcl, ilerleme = () => {}) {
-  if (!aygit) return "Önce yazıcıyı seç."; if (mesgul) return "Önceki etiket hâlâ gönderiliyor.";
+  if (!aygit) return "Önce yazıcıyı seç."; for (let i = 0; mesgul && i < 100; i++) await new Promise(t => setTimeout(t, 100)); // bağlantı denemesi ya da önceki etiket bitsin: en çok 10 sn beklenir
+  if (mesgul) return "Önceki etiket hâlâ gönderiliyor.";
   mesgul = true; const a = aygit; let gonderiyor = false, adim = "bağlanma";
   try {
     const g = await sureli(a.gatt.connect(), 15000, "Yazıcıya bağlanamadım. Açık ve yakında olduğuna, başka telefona bağlı olmadığına bak."), s = await sureli((adim = "servis", 0) || g.getPrimaryService(SERVIS), 45000, "Eşleşme tamamlanmadı. Yazıcıda FEED düğmesini 5 saniye basılı tut, yeniden bağlan, çıkan onayı kabul et.").catch(h => { throw h instanceof Hata ? h : new Hata("Bu cihaz Bluetooth LE ile etiket almıyor. Doğru yazıcıyı seçtiğine bak."); });
@@ -35,7 +37,8 @@ export async function yazdir(zpl, cpcl, ilerleme = () => {}) {
     adim = "durum sorma"; if ((await sor("head.latch")) === "open") return "Yazıcının kapağı açık."; if ((await sor("media.status")) === "out") return "Yazıcıda kâğıt bitmiş.";
     const dil = await sor("device.languages"); if (!dil) return "Yazıcının dilini okuyamadım, yanlış basmasın diye durdum.";
     const v = dil.includes("zpl") ? zpl : /line_print|cpcl/.test(dil) ? cpcl : undefined; if (v === undefined) return "Yazıcı tanımadığım bir dilde: " + dil;
-    if (v === null) return "";
+    if (v === null) { // yalnız bağlanırken, yalnız SORARAK: kâğıt ve genişlik ayarı ekranda görünsün, etiket kayarsa sebebi bilinsin
+      const l = ["dil " + dil]; for (const [ad, k] of [["boy", "zpl.label_length"], ["genişlik", "ezpl.print_width"], ["kâğıt", "ezpl.media_type"], ["algılayıcı", "media.sense_mode"], ["tür", "media.type"], ["mod", "media.printmode"], ["yön", "zpl.print_orientation"], ["döndürme", "zpl.label_orientation"], ["sol", "zpl.left_position"], ["üst", "zpl.label_top"], ["işaret payı", "media.tof"], ["yırtma", "ezpl.tear_off"], ["cihaz", "device.product_name"]]) { const c = await sor(k); if (c == null) break; l.push(ad + " " + c); } bilgi = l.join(", "); return ""; }
     gonderiyor = true; adim = "gönderme"; await gonder(v, ilerleme); await new Promise(t => setTimeout(t, 1200)); return "";
   } catch (h) { return h instanceof Hata ? h.message : (gonderiyor ? "Gönderirken bağlantı koptu." : /auth|encrypt|insufficient|security|pair/i.test(`${h?.name} ${h?.message}`) || adim === "eşleşme" || adim === "durum sorma" ? "Yazıcı eşleşme istiyor. FEED düğmesini 5 saniye basılı tut, yeniden bağlan, çıkan onayı kabul et." : "Yazıcıya bağlanamadım. Açık ve yakında olduğuna, başka telefona bağlı olmadığına bak.") + ` (${adim}: ${String(h?.message || h?.name || h).slice(0, 90)})`; } // parantez içi: ekran görüntüsünden sebep anlaşılsın
   finally { mesgul = false; try { a.gatt.disconnect(); } catch { /* zaten kopuk */ } } // mağazada yazıcı ortak: iş bitince başkasına bırak

@@ -192,10 +192,10 @@ export class Tarayici {
       v.muted = true; v.playsInline = true; v.srcObject = akis;
       v.play().then(() => this.#yaz("görüntü başladı"), h => this.#yaz("görüntü başlamadı: " + h?.name)); // beklenmez
       setTimeout(() => {
-        if (this.akis !== akis || v.readyState >= 2) return;
+        if (this.akis !== akis) return; if (v.readyState >= 2) { if (tekrar && this.buyukDustu) { try { localStorage["etiket.kucukKamera"] = "1"; } catch { /* saklanamadı */ } } return; } // yüksek çözünürlük görüntü vermedi ama düşüğü verdi: bu telefonda bir daha istenmez
         // iPhone'un bilinen hatası (WebKit 252465, 273938): ana ekrandan açılan uygulamada kamera bağlanır ama kare gelmez; Safari'de çalışır.
         const gunluk = this.gunluk; this.#yaz("görüntü gelmedi" + (iz.muted ? " (kapalı)" : "")); this.#birak();
-        if (!tekrar) { try { localStorage["etiket.kucukKamera"] = "1"; } catch { /* saklanamadı */ } this.ac({ zorla: true, tekrar: true }); this.gunluk = gunluk.concat(this.gunluk); return; }
+        if (!tekrar) { this.buyukDustu = !kucuk; this.ac({ zorla: true, tekrar: true }); this.gunluk = gunluk.concat(this.gunluk); return; }
         this.durum({ acik: false, hata: anaEkrandan() ? "iPhone kamerayı ana ekrandaki uygulamaya vermiyor (Apple'ın bilinen hatası). 'Fotoğrafla okut'u kullan ya da siteyi Safari'den aç." : "Kamera görüntü vermiyor. 'Fotoğrafla okut'u kullan ya da telefonu yeniden başlat." });
       }, 3500);
       const y = iz.getCapabilities?.() ?? {};

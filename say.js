@@ -17,6 +17,7 @@ export class Duvar {
     for (const o of g) for (const b of bilinen) if (b.kod === o.kod) { const d = kayma(b, o), a = { d, u: taze ? uzak(d, { x: this.kay.x + this.hiz.x * 0.7, y: this.kay.y + this.hiz.y * 0.7 }) : 0, n: uyan(d) }; if (!genel || a.n > genel.n || (a.n === genel.n && a.u < genel.u)) genel = a; if ((!taze || (a.u <= 4 && d.ada === this.kay.ada)) && iyi(a, en)) en = a; }
     // telefon bir anda başka yere çevrildi: birkaç kutu birden orayı gösteriyorsa oraya geç; tek kutu yetmez (aynı barkod başka yerde de olur), beklenir
     if (genel && genel !== en && genel.n >= 2 && genel.n > (en?.n ?? 0) + 1) en = genel; else if (genel && !en) return g.map(() => "aday");
+    if (kesin && en && en.n < 2) en = null; // fotoğraf ya da "hemen say": tek ortak barkod aynı kutu demek değil (aynı üründen başka kutu olabilir), yeri bağlamaz
     // ara verildikten sonra yer ancak iki kutu birden ve tek yere uyunca kesinleşir; o ana kadar sayılmaz (en çok 1,5 sn beklenir)
     if (!kesin && en && !taze) { const tek = (en.n >= 2 && !g.some(o => bilinen.some(b => { if (b.kod !== o.kod) return false; const d = kayma(b, o); return (d.ada !== en.d.ada || uzak(d, en.d) > YAKIN * 1.5) && uyan(d) >= en.n; }))); if (!tek) { this.kayip ??= an; if (an - this.kayip < 1500) return g.map(() => "aday"); } }
     this.kayip = null;
@@ -24,7 +25,7 @@ export class Duvar {
     let d = en?.d ?? (taze ? this.kay : { x: 0, y: 0, ada: ++this.ada });
     if (en) { const f = g.flatMap(o => bilinen.filter(b => b.kod === o.kod && b.ada === d.ada && uzak(b, yer(o, d)) < YAKIN).map(b => kayma(b, o))); d = { x: f.reduce((t, x) => t + x.x, 0) / f.length, y: f.reduce((t, x) => t + x.y, 0) / f.length, ada: d.ada }; }
     this.hiz = taze && this.kay.ada === d.ada ? { x: d.x - this.kay.x, y: d.y - this.kay.y } : { x: 0, y: 0 }; this.kay = d; this.an = an;
-    for (const o of g) { const p = yer(o, d), b = this.kutular.find(b => b.kod === o.kod && b.ada !== d.ada); if (b && !this.kutular.some(x => x.kod === o.kod && x.ada === d.ada)) { const e = b.ada, k = { x: p.x - b.x, y: p.y - b.y }; for (const x of [...this.kutular, ...this.adaylar]) if (x.ada === e) { x.x += k.x; x.y += k.y; x.ada = d.ada; } } }
+    if (en || taze) for (const o of g) { const p = yer(o, d), b = this.kutular.find(b => b.kod === o.kod && b.ada !== d.ada); if (b && !this.kutular.some(x => x.kod === o.kod && x.ada === d.ada)) { const e = b.ada, k = { x: p.x - b.x, y: p.y - b.y }; for (const x of [...this.kutular, ...this.adaylar]) if (x.ada === e) { x.x += k.x; x.y += k.y; x.ada = d.ada; } } }
     this.adaylar = this.adaylar.filter(a => an - a.an < 4000);
     // karedeki her barkod en yakın ayrı kutuya eşlenir: aynı barkodlu iki kutu yan yana görünüyorsa ikisi de sayılır
     const es = new Map(), dolu = new Set(); for (const [o, b] of g.flatMap(o => this.kutular.filter(b => b.kod === o.kod && b.ada === d.ada && uzak(b, yer(o, d)) < GENIS).map(b => [o, b, uzak(b, yer(o, d))])).sort((p, q) => p[2] - q[2])) if (!es.has(o) && !dolu.has(b)) { es.set(o, b); dolu.add(b); }
@@ -46,7 +47,10 @@ export class Sayac {
   constructor(ara = 1000) { this.ara = ara; this.duvar = new Duvar(); this.eski = []; this.son = -1e9; }
   get adet() { return this.eski.length + this.duvar.adet; }
   get kodlar() { const k = this.duvar.kodlar; for (const x of this.eski) k[x] = (k[x] ?? 0) + 1; return k; }
-  gor(l, an, kesin = false) { if (!l.length) return []; if (!kesin && this.duvar.adet && an - this.son > this.ara) { this.eski.push(...this.duvar.kutular.map(b => b.kod)); this.duvar = new Duvar(); } this.son = an; return this.duvar.gor(l, an, kesin); }
+  /** Bakılmayan süre (açık panel, arka plan) "kutu görüşten çıktı" sayılmasın: sıradaki kare eski kutularla karşılaştırılır. */
+  duraklat() { this.son = Infinity; }
+  /** kesin: tek görüşte say (turuncu düğme, fotoğraf). foto: fotoğraflar birbirinin devamıdır, araya süre girdi diye baştan başlanmaz. */
+  gor(l, an, kesin = false, foto = false) { if (!l.length) return []; if (!foto && this.duvar.adet && an - this.son > this.ara) { this.eski.push(...this.duvar.kutular.map(b => b.kod)); this.duvar = new Duvar(); } this.son = an; return this.duvar.gor(l, an, kesin); }
 }
 
 /** Aynı karede iki parçada da görülen barkodu teke indirir. */

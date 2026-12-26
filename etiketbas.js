@@ -6,11 +6,11 @@ export const NOKTA = 8; // 203 dpi: milimetrede 8 nokta
 
 /** Etiket türleri. en/boy: mm, TAHMİN (kullanıcı ruloya göre düzeltir). kutu: tek kutuya ait, kendi barkodu ve numarası basılır. */
 export const TUR = {
-  raf: { ad: "Gondol", en: 88, boy: 38 }, kutu: { ad: "Kutu", en: 40, boy: 60, kutu: true }, barkodsuz: { ad: "Kutu, barkodsuz", en: 40, boy: 60, kutu: true }, fiyatsiz: { ad: "Kutu, fiyatsız", en: 50, boy: 40, kutu: true },
+  raf: { ad: "Gondol", en: 100, boy: 40 }, kutu: { ad: "Kutu", en: 40, boy: 60, kutu: true }, barkodsuz: { ad: "Kutu, barkodsuz", en: 40, boy: 60, kutu: true }, fiyatsiz: { ad: "Kutu, fiyatsız", en: 50, boy: 40, kutu: true },
   aksesuar: { ad: "Aksesuar", en: 45, boy: 30, kutu: true }, vitrin: { ad: "Vitrin", en: 100, boy: 60 },
 };
 /** Kırmızı indirim rulosunda çerçeve ve "İNDİRİM" yazısı hazır basılıdır; yalnız içteki beyaz alana yazılır. Kâğıdın oranı olarak [sol, üst, sağ, alt], fotoğraftan ölçüldü. Yoksa o türün kırmızı rulosu görülmedi. */
-export const PENCERE = { kutu: [0.07, 0.21, 0.92, 0.95], barkodsuz: [0.07, 0.21, 0.92, 0.95], raf: [0.135, 0.05, 0.99, 0.955] };
+export const PENCERE = { kutu: [0.07, 0.21, 0.92, 0.95], barkodsuz: [0.07, 0.21, 0.92, 0.95], raf: [0.13, 0.055, 0.978, 0.945] }; // gondol (26.12.2026, boş etiketin fotoğrafından üç ayrı ölçüm): şerit solda %12,5, öbür kenarlar ince; çizgi beyaz alanın ortasında; üstteki %22 "peşin fiyat" / "taksitli fiyat" yazılarının
 export const pencere = (tip, tur, yazi) => (tur === "İNDİRİM" && !yazi && PENCERE[tip]) || null;
 const kac = n => { let s = ""; while (n >= 400) { s += "z"; n -= 400; } if (n >= 20) { s += String.fromCharCode(102 + Math.floor(n / 20)); n %= 20; } if (n) s += String.fromCharCode(70 + n); return s; };
 /** ZPL'in kısaltması: "FFFF" -> "JF", satır sonundaki sıfırlar ",", aynı satır ":" */
@@ -19,24 +19,29 @@ export function satirKisalt(hex, once) {
   for (let i = 0; i < g.length;) { let j = i; while (g[j] === g[i]) j++; const n = j - i; s += (n > 1 ? kac(n) : "") + g[i]; i = j; }
   return s + (kuyruk > 1 ? "," : "");
 }
+/** ZQ511 kafası 72 mm. Yazıcı kâğıdı ORTALAR (26.12.2026, gerçek baskıda görüldü): dar kâğıtta resim sağa alınır. Kafadan geniş (yatık) etiket, rulodan çıktığı gibi 90 derece çevrilir: yatık hâlin solu önce çıkar, üstü sağa gelir. */
+export const KAFA = 576;
+export function yaziciyaCevir(r) {
+  const d = r.en > KAFA ? { ...r, en: r.boy, boy: r.en, siyah: (x, y) => r.siyah(y, r.boy - 1 - x) } : r; return { ...d, sol: Math.max(0, Math.floor((KAFA - d.en) / 16) * 8) };
+}
 /** resim: { en, boy, siyah(x, y) -> true/false } ; adet: aynısından kaç tane */
 export function zplYaz(resimler) {
-  return resimler.map(({ en, boy, siyah, adet = 1 }) => {
+  return resimler.map(({ en, boy, siyah, adet = 1, sol = 0 }) => {
     const bayt = Math.ceil(en / 8); let veri = "", once = "";
     for (let y = 0; y < boy; y++) {
       let hex = ""; for (let b = 0; b < bayt; b++) { let v = 0; for (let i = 0; i < 8; i++) { const x = b * 8 + i; v = (v << 1) | (x < en && siyah(x, y) ? 1 : 0); } hex += v.toString(16).toUpperCase().padStart(2, "0"); }
       veri += satirKisalt(hex, once); once = hex;
     }
-    return `^XA\n^FO0,0^GFA,${bayt * boy},${bayt * boy},${bayt},${veri}^FS\n^PQ${Math.max(1, Math.min(99, Math.trunc(adet) || 1))}\n^XZ\n`;
+    return `^XA\n^FO${sol},0^GFA,${bayt * boy},${bayt * boy},${bayt},${veri}^FS\n^PQ${Math.max(1, Math.min(99, Math.trunc(adet) || 1))}\n^XZ\n`;
   }).join("");
 }
 
 /** Aynı etiketin CPCL dilindeki hâli (ZQ serisi fabrika çıkışı bu dilde olabilir). Yine yalnız resim: ayar komutu yok. */
 export function cpclYaz(resimler) {
-  return resimler.map(({ en, boy, siyah, adet = 1 }) => {
+  return resimler.map(({ en, boy, siyah, adet = 1, sol = 0 }) => {
     const bayt = Math.ceil(en / 8); let veri = "";
     for (let y = 0; y < boy; y++) for (let b = 0; b < bayt; b++) { let v = 0; for (let i = 0; i < 8; i++) { const x = b * 8 + i; v = (v << 1) | (x < en && siyah(x, y) ? 1 : 0); } veri += v.toString(16).toUpperCase().padStart(2, "0"); }
-    return `! 0 200 200 ${boy} ${Math.max(1, Math.min(99, Math.trunc(adet) || 1))}\r\nEG ${bayt} ${boy} 0 0 ${veri}\r\nFORM\r\nPRINT\r\n`;
+    return `! 0 200 200 ${boy} ${Math.max(1, Math.min(99, Math.trunc(adet) || 1))}\r\nEG ${bayt} ${boy} ${sol} 0 ${veri}\r\nFORM\r\nPRINT\r\n`;
   }).join("");
 }
 
@@ -71,11 +76,11 @@ export function etiketCiz(tuval, e, ayar) {
   }
   const oran = e.eski > 0 && e.yeni < e.eski ? "İndirim oranı: %" + Math.round((1 - e.yeni / e.eski) * 100) : "", satirlar = [e.ad, "Generic No: " + (e.no || "")].filter(Boolean);
   if (e.tip === "raf") { // gondol etiketi: solda ad ve peşin, çizginin sağında taksitli, altta küçük bilgiler
-    const f = Math.round(H * 0.075), bas = Math.round(H * 0.1), iki = e.taksitYeni != null, g = iki ? (W - 4 * p) / 2 : W - 2 * p, sag = 3 * p + g, alt = Math.round(f * 1.3) * 3 + p, ust = y + Math.round(bas * 1.5), h = H - ust - alt - Math.round(p * 0.4);
-    adYaz(e.ad || "Generic No: " + e.no, p, y, bas, g, 1); const boy = iki ? Math.min(fiyatBoy(g, Math.round(h * 1.2), e.yeni), fiyatBoy(g, Math.round(h * 1.2), e.taksitYeni)) : Infinity; fiyat(p, ust, g, h, "", e.eski, e.yeni, boy);
-    if (iki) { c.fillRect(2 * p + g - 1, y, 2, ust + h - y); sigdir("taksitli fiyat", bas, g, 500); c.fillText("taksitli fiyat", sag, y + bas * 0.9); fiyat(sag, ust, g, h, "", e.taksitEski, e.taksitYeni, boy); }
+    const f = Math.round(H * 0.075), bas = Math.round(H * 0.1), taksitli = e.taksitYeni != null, iki = taksitli || !!ic /* kırmızı ruloda ortada hazır çizgi var: fiyat sol bölmeye sığar */, g = iki ? (W - 4 * p) / 2 : W - 2 * p, sag = 3 * p + g, alt = Math.round(f * 1.3) * 3 + p, ust = ic ? Math.round(H * 0.24) : y + Math.round(bas * 1.5) /* kırmızı ruloda üst kısım hazır basılı başlıkların */, h = H - ust - alt - Math.round(p * 0.4);
+    if (!ic) adYaz(e.ad || "Generic No: " + e.no, p, y, bas, g, 1); const boy = iki ? Math.min(...[e.yeni, taksitli ? e.taksitYeni : e.yeni].map(v => fiyatBoy(g, Math.round(h * 1.2), v))) : Infinity; fiyat(p, ust, g, h, "", e.eski, e.yeni, boy);
+    if (iki) { if (!ic) { c.fillRect(2 * p + g - 1, y, 2, ust + h - y); sigdir("taksitli fiyat", bas, g, 500); c.fillText("taksitli fiyat", sag, y + bas * 0.9); } /* kırmızı ruloda çizgi ve adlar hazır basılı */ if (taksitli) fiyat(sag, ust, g, h, "", e.taksitEski, e.taksitYeni, boy); }
     const yari = (W - 4 * p) / 2, kucuk = (l, x) => l.filter(Boolean).forEach((s, i) => { sigdir(s, f, yari, 500); c.fillText(s, x, H - alt + Math.round(f * 1.3) * (i + 1)); });
-    kucuk([e.tarih && "Fiyat değişim tarihi: " + e.tarih, "Fiyatlara KDV dahildir."], p); kucuk(["Generic No: " + (e.no || ""), oran], 3 * p + yari); return tuval;
+    kucuk([ic && e.ad, e.tarih && "Fiyat değişim tarihi: " + e.tarih, "Fiyatlara KDV dahildir."], p); kucuk(["Generic No: " + (e.no || ""), oran], 3 * p + yari); return tuval;
   }
   if (yatik) {
     const alt = Math.round(H * 0.3), ust = H - y - alt - p, iki = e.taksitYeni != null, g = iki ? (W - 3 * p) / 2 : W - 2 * p;
