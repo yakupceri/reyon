@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deneme barkodları</title>
+<style>
+  body { margin: 24px; background: #fff; color: #111; font: 18px/1.4 system-ui, sans-serif; }
+  h1 { font-size: 1.4rem; margin: 0 0 4px; }
+  p { margin: 0 0 20px; max-width: 60ch; }
+  .izgara { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 36px 28px; }
+  figure { margin: 0; break-inside: avoid; }
+  canvas { display: block; width: 300px; height: auto; image-rendering: pixelated; }
+  figcaption { margin-top: 6px; }
+  figcaption b { display: block; }
+</style>
+</head>
+<body>
+<h1>Deneme barkodları (uydurma)</h1>
+<p>Telefonda uygulamayı aç, "Uydurma örnek listeyle dene"ye dokun, sonra kamerayı bu ekrandaki barkodlara tut. Altında yazan cevap çıkmalı. Kâğıda basıp da deneyebilirsin.</p>
+<div class="izgara" id="izgara"></div>
+<script type="module" src="barkodlar.js"></script>
+</body>
+</html>

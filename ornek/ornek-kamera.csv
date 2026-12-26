@@ -1,0 +1,8 @@
+Liste Tipi;Barkod;Generic No;Ürün adı;Eski peşin fiyat;Yeni peşin fiyat;Eski taksitli fiyat;Yeni taksitli fiyat;Tür;Sezon
+81;8690000001019;900000101;Deneme Sneaker Beyaz 42;1.299,90;949,90;1.439,90;1.049,90;İndirim;Outlet
+81;8690000001026;900000102;Deneme Bot Siyah 40;1.899;2.099;2.109;2.329;Revize;Sezon
+81;8690000001033;900000103;Deneme Terlik Lacivert 38;349;349;389;389;;Sezon
+81;8690000001040;900000104;Deneme Babet Bej 37;799,90;599,90;889,90;669,90;İndirim;Outlet
+81;8690000001057;900000105;Deneme Koşu Ayakkabısı Gri 44;2.150;1.790;2.389;1.989;İndirim;Sezon
+10;8690000001019;900000101;Deneme Sneaker Beyaz 42;1.299,90;111;1.439,90;122;İndirim;Outlet
+10;8690000001996;900000199;Deneme başka mağaza ürünü;500;400;550;440;İndirim;Sezon

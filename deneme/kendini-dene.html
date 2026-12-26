@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bu telefonda çalışır mı?</title>
+<style>
+  body { margin: 16px; background: #fff; color: #111; font: 18px/1.4 system-ui, sans-serif; }
+  h1 { font-size: 1.3rem; margin: 0 0 8px; }
+  li { margin: 8px 0; } li b { display: inline-block; min-width: 4.5em; }
+  .iyi b { color: #0b6b3a; } .kotu b { color: #b3261e; } .bilgi b { color: #555; }
+  button { font: inherit; font-weight: 700; min-height: 48px; padding: 0 16px; }
+  video { width: 100%; max-height: 40vh; background: #000; margin-top: 10px; object-fit: cover; }
+</style>
+</head>
+<body>
+<h1>Bu telefonda çalışır mı?</h1>
+<p id="not"></p>
+<ul id="liste"></ul>
+<button id="kameraDugme">Kamerayı dene</button>
+<video playsinline muted autoplay hidden></video>
+<p id="okunan" role="status"></p>
+<script type="module" src="kendini-dene.js"></script>
+</body>
+</html>

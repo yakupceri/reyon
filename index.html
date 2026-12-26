@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="only light">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Reyon">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="ikon/ikon-180.png">
+<link rel="icon" href="ikon/ikon-192.png">
+<!-- acilis -->
+<link rel="apple-touch-startup-image" href="acilis/1320x2868.png" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="acilis/1290x2796.png" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="acilis/1284x2778.png" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="acilis/1260x2736.png" media="(device-width: 420px) and (device-height: 912px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="acilis/1242x2688.png" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="acilis/828x1792.png" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="acilis/1242x2208.png" media="(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="acilis/1206x2622.png" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="acilis/1179x2556.png" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="acilis/1170x2532.png" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="acilis/1125x2436.png" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="acilis/750x1334.png" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="acilis/640x1136.png" media="(device-width: 320px) and (device-height: 568px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+<!-- /acilis -->
+<title>Reyon</title>
+<style>
+  /* Görünüş: telefonun kendi kamerası gibi. Uygulama kamerayla açılır; altta işler arasında geçilen şerit, cevap alttan gelen beyaz kartta, listeler ve ayarlar alttan açılan sayfada.
+     Yazı telefonun kendi yazısı (iPhone'da San Francisco): dosya yok, süslü yazı tipi yok, kalınlık en çok 700, büyük harf etiket yok.
+     Renk yalnız anlam taşır: kırmızı = indirim, turuncu = revize ve seçili olan, yeşil = aynı / ayır, gri = listede yok. Yazı hep yanında. İmza: menünün altında okutulunca "YAKUP CERI" yazan gerçek barkod (deneme/imza.mjs). */
+  :root { color-scheme: only light; --turuncu: #f25a00; --turuncuYazi: #b84200; --turuncuAcik: #fff0e6; --murekkep: #111; --ikinci: #66696f; --zemin: #f2f2f5; --dolgu: #f1f1f4; --kagit: #fff; --cizgi: #e3e4e8; --dugme: #fff; --kose: 13px;
+    --kirmizi: #d1162c; --yesil: #117a46; --gri: #55585e; --ust: env(safe-area-inset-top); --alt: env(safe-area-inset-bottom); }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; background: #000; color: var(--murekkep); font: 400 17px/1.35 -apple-system, BlinkMacSystemFont, system-ui, Roboto, "Segoe UI", "Helvetica Neue", sans-serif; -webkit-text-size-adjust: 100%; overscroll-behavior: none; }
+  body { height: var(--boy, 100dvh); overflow: hidden; display: flex; flex-direction: column; -webkit-tap-highlight-color: transparent; }
+  main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  main > section { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; background: var(--zemin); } main > section:not(#calis) { margin-top: calc(var(--ust) + 8px); border-radius: 22px 22px 0 0; } /* saat ve pil beyaz yazılır: üstü hep siyah kalmalı */
+  b { font-weight: 600; }
+  [hidden] { display: none !important; }
+  /* odak çerçevesi yalnız klavyeyle gezerken */
+  :focus { outline: none; } [data-klavye] :focus-visible { outline: 3px solid #1b6ef3; outline-offset: 2px; }
+  .i { width: 24px; height: 24px; flex: none; }
+  button, .dugme, select, input { font: inherit; color: inherit; }
+  button, .dugme { min-height: 50px; padding: 0 18px; font-weight: 600; background: var(--dugme); border: 0; border-radius: var(--kose); cursor: pointer; touch-action: manipulation; -webkit-user-select: none; user-select: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-align: center; }
+  button:active, .dugme:active { opacity: .62; } button:disabled { opacity: .45; }
+  button.ana, .dugme.ana { background: var(--murekkep); color: #fff; }
+  .uyari { color: #b3121f; font-weight: 500; } .uyari:empty, .soluk:empty { display: none; }
+  .soluk { color: var(--ikinci); font-size: 15px; }
+
+  /* sayfa başı (yükleme, sütun, stok) */
+  .bas { flex: none; display: flex; align-items: center; gap: 12px; padding: 12px 16px 4px; } .bas h1 { flex: 1; font-size: 28px; font-weight: 700; letter-spacing: -.02em; line-height: 1.15; } .bas button { width: 48px; min-height: 48px; padding: 0; border-radius: 24px; }
+  .ic { padding: 16px 16px max(24px, var(--alt)); display: flex; flex-direction: column; gap: 12px; } .ic > * { flex: none; }
+
+  /* menü: telefonun Ayarlar'ı gibi gruplar */
+  .yuvarlak { width: 48px; min-height: 48px; padding: 0; border-radius: 24px; }
+  #ev { --dugme: var(--kagit); margin-top: 0 !important; border-radius: 0 !important; } #ev .ic { padding-top: 0; }
+  #ev::before { content: ""; position: sticky; top: 0; z-index: 2; flex: none; height: var(--ust); background: #000; }
+  .evBas { flex: none; padding: 18px 20px 92px; background: #000; color: #fff; } .evBas h1 { font-size: 34px; font-weight: 700; letter-spacing: -.028em; line-height: 1.05; } .evBas p { margin-top: 5px; font-size: 15px; color: #b9bbc0; }
+  .evAna { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 0; width: 100%; min-height: 176px; margin-top: -76px; padding: 18px; overflow: hidden; border-radius: 22px; background: #cf4800; color: #fff; text-align: left; } .evAna b { font-size: 24px; font-weight: 700; letter-spacing: -.02em; line-height: 1.2; } .evAna > span { position: relative; font-size: 15px; font-weight: 500; line-height: 1.4; } .evAna > span b { font-size: inherit; letter-spacing: 0; } .evAna > span:empty { display: none; } .evAna i { margin-top: auto; min-width: 148px; padding: 12px 20px; border-radius: 12px; background: #fff; color: #111; font-style: normal; text-align: center; } .evResim { position: absolute; right: 0; top: 18px; width: min(138px, 36vw); }
+  .kutular { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .isKutu { flex-direction: column; align-items: flex-start; gap: 0; min-width: 0; min-height: 128px; padding: 15px 16px 13px; border-radius: 20px; text-align: left; } .isKutu svg { width: 58px; height: 45px; margin-bottom: auto; overflow: visible; } .isKutu b { margin-top: 12px; font-size: 18px; line-height: 1.25; letter-spacing: -.01em; } .isKutu span { max-width: 100%; font-size: 15px; font-weight: 400; line-height: 1.3; color: var(--ikinci); font-variant-numeric: tabular-nums; } .isKutu span b { font-size: inherit; color: var(--murekkep); letter-spacing: 0; }
+  .isKutu .k { fill: none; stroke: #17181b; stroke-width: 2.4; } .isKutu .d { fill: #17181b; } .isKutu .d + .k { stroke: #fff; stroke-width: 2; } .isKutu .t { fill: var(--turuncu); } .isKutu .o { fill: none; stroke: var(--turuncu); stroke-width: 3.6; stroke-linecap: round; stroke-linejoin: round; }
+  .gecmis { width: 100%; min-height: 62px; justify-content: space-between; gap: 14px; padding: 9px 16px; border-radius: 0; background: none; text-align: left; } .gecmis div { min-width: 0; } .gecmis div:last-child { flex: none; text-align: right; font-variant-numeric: tabular-nums; } .gecmis b { display: block; overflow-wrap: anywhere; font-weight: 500; line-height: 1.3; } .gecmis span { font-size: 15px; font-weight: 400; color: var(--ikinci); } .gecmis [data-durum="degisti"] { color: var(--kirmizi); } .gecmis [data-durum="ayni"] { color: var(--yesil); }
+  #evGecmis { display: flex; flex-direction: column; gap: 12px; }
+  .ornekTablo { padding: 16px 18px; background: var(--kagit); border-radius: 20px; font-size: 15px; } .ornekTablo p { font-weight: 600; } .ornekTablo table { width: 100%; margin-top: 8px; border-collapse: collapse; font-variant-numeric: tabular-nums; } .ornekTablo th, .ornekTablo td { padding: 8px 0; border-top: 1px solid var(--cizgi); text-align: right; font-weight: 400; } .ornekTablo tr > :first-child { text-align: left; } .ornekTablo th { border: 0; color: var(--ikinci); } .ornekTablo td:last-child { font-weight: 600; }
+  .grup { background: var(--kagit); border-radius: 16px; overflow: hidden; } .grup > * + * { position: relative; } .grup > * + *::before { content: ""; position: absolute; top: 0; left: 16px; right: 0; height: 1px; background: var(--cizgi); }
+  .isSatir { width: 100%; min-height: 54px; justify-content: space-between; gap: 16px; padding: 0 16px; border-radius: 0; background: none; text-align: left; } .isSatir b { font-weight: 400; flex: none; } .isSatir span { font-weight: 400; color: var(--ikinci); text-align: right; min-width: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; } .isSatir[data-dolu="true"] span b { font-weight: 600; color: var(--murekkep); } .isSatir.sil { color: #b3121f; } #evYazici[data-hazir="true"] span { color: var(--yesil); }
+  .bilgiSatir { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 52px; padding: 8px 16px; font-variant-numeric: tabular-nums; } .bilgiSatir span { flex: none; } .bilgiSatir b { font-weight: 400; color: var(--ikinci); text-align: right; min-width: 0; overflow-wrap: anywhere; }
+  .bolum { padding: 14px 16px 0; font-size: 15px; font-weight: 400; color: var(--ikinci); }
+  .imza { display: flex; align-items: center; gap: 14px; margin-top: auto; padding: 22px 16px 4px; } .imza svg { flex: none; width: 108px; height: 32px; } .imza b { display: block; font-size: 15px; font-weight: 600; line-height: 1.25; } .imza span { font-size: 13px; color: var(--ikinci); } .imza .surum { margin-left: auto; } #ev .ic { flex: 1 0 auto; }
+
+  /* yükleme, soru, sütun */
+  .yukle { flex-direction: column; align-items: stretch; gap: 4px; padding: 20px; background: var(--kagit); border-radius: 20px; text-align: left; } .yukle:active { opacity: 1; } .yukle b { font-size: 20px; font-weight: 600; } .yukle span { font-weight: 400; color: var(--ikinci); font-size: 15px; } .yukle i { margin-top: 16px; padding: 15px; border-radius: var(--kose); background: var(--murekkep); color: #fff; font-style: normal; font-weight: 600; text-align: center; }
+  .buyuk { min-height: 72px; flex-direction: column; align-items: flex-start; gap: 0; padding: 0 20px; border-radius: 20px; text-align: left; } .buyuk b { font-weight: 600; } .buyuk span { font-weight: 400; font-size: 15px; color: var(--ikinci); }
+  label.sec { display: block; font-size: 15px; color: var(--ikinci); margin-bottom: 14px; } select, .alan, #elle { font-size: 17px; color: var(--murekkep); }
+  select { appearance: none; -webkit-appearance: none; display: block; width: 100%; min-height: 52px; margin-top: 6px; padding: 0 38px 0 14px; border: 0; border-radius: var(--kose); background: var(--kagit) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='18' fill='none' stroke='%2366696f' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2 6.5 4-4 4 4M2 11.5l4 4 4-4'/%3E%3C/svg%3E") no-repeat right 14px center; }
+  details .soluk + .soluk { margin-top: 8px; } details summary { min-height: 48px; display: flex; align-items: center; padding: 0 16px; color: var(--turuncuYazi); cursor: pointer; } details .soluk { padding: 0 16px; }
+  .yan { display: flex; flex-wrap: wrap; gap: 10px; } .yan > * { flex: 1 1 auto; }
+
+  /* kamera */
+  #calis { position: relative; overflow: hidden; background: #000; }
+  .ust { position: absolute; z-index: 3; left: 0; right: 0; top: 0; display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding: calc(var(--ust) + 10px) 14px 34px 12px; color: #fff; background: linear-gradient(rgba(0, 0, 0, .72), rgba(0, 0, 0, .45) 55%, transparent); pointer-events: none; } .ust > * { pointer-events: auto; } .ustYazi { min-width: 0; flex: 1; }
+  #isAdi { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: min(22px, 6vw); font-weight: 700; letter-spacing: -.015em; line-height: 1.2; } #durum { font-size: 15px; font-variant-numeric: tabular-nums; } #durum p { display: flex; gap: 6px; } #sOzet { font-weight: 600; }
+  .yol { width: 132px; height: 4px; margin-top: 6px; border-radius: 2px; background: rgba(255, 255, 255, .32); overflow: hidden; } #cubuk { height: 100%; width: 0; border-radius: 2px; background: var(--turuncu); }
+  #tamam { white-space: nowrap; display: inline-block; margin-top: 4px; padding: 3px 10px; border-radius: 8px; background: var(--yesil); font-size: 15px; font-weight: 600; }
+  .ustDugme { flex: none; display: flex; gap: 4px; } .ustDugme button, .evDugme { flex: none; width: 48px; min-height: 48px; padding: 0; border: 2px solid transparent; border-radius: 24px; background: rgba(60, 60, 64, .62) padding-box; color: #fff; }
+  .hap { display: flex; margin: 2px 0 0 -3px; } .hapD, .ustDugme .hapD { width: auto; min-height: 48px; padding: 0 13px; border: solid transparent; border-width: 7px 3px; border-radius: 24px; background: rgba(60, 60, 64, .72) padding-box; color: #fff; font-size: 15px; }
+  #kamera, #kameraYok { flex: 1 1 0; min-height: 27dvh; } #kamera { position: relative; background: #000; overflow: hidden; } #kamera video { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .nisan { --oran: 0; --yari: 64px; --bas: 78px; position: absolute; left: 13%; right: 13%; top: max(calc(var(--ust) + var(--bas)), calc(50% - var(--yari))); bottom: 36px; min-height: 52px; max-height: calc(2 * var(--yari)); border-radius: 20px; box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .92); pointer-events: none; } .nisan::after { content: ""; position: absolute; inset: 0; border-radius: 20px; box-shadow: inset 0 0 0 4px #ff6a13; clip-path: inset(0 calc(100% - var(--oran) * 100%) 0 0); }
+  .saymada .nisan { display: none; } #calis:has(#koliDugme:not([hidden])) .nisan { --bas: 106px; }
+  #sesNot { position: absolute; left: 16px; bottom: 20px; font-size: 15px; font-weight: 500; color: #fff; text-shadow: 0 1px 3px #000; }
+  #kameraYok { display: flex; flex-direction: column; justify-content: flex-end; gap: 14px; padding: calc(96px + var(--ust)) 18px 20px; color: #fff; } #kameraYok .uyari { color: #ffb9ad; } #kameraNot { line-height: 1.35; } #kameraYok .yan > * { flex: 1 1 0; padding: 0 8px; background: #2c2c2f; color: #fff; } #kameraYok .yan .ana { background: #fff; color: #111; }
+
+  /* cevap: kameranın altından gelen beyaz kart. Cevap yokken yalnız ne yapılacağı, siyah zeminde */
+  .orta { --dugme: var(--dolgu); position: relative; z-index: 2; flex: 0 1 auto; margin: -20px 8px 0; overflow-y: auto; display: flex; flex-direction: column; background: var(--kagit); border-radius: 24px; } #kameraYok:not([hidden]) ~ .orta { margin-top: 0; }
+  .orta:has(#sonuc[data-durum="bos"]:not([hidden])) { --dugme: #2c2c2f; margin: 0; background: none; color: #fff; border-radius: 0; } .orta:has(#sonuc[data-durum="bos"]:not([hidden])) .ana { background: #fff; color: #111; }
+  #sonuc, #isKart { flex: 1 0 auto; display: flex; flex-direction: column; overflow-wrap: anywhere; }
+  .cevap { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 8px 12px 8px 18px; background: var(--gri); color: #fff; } #sonuc[data-durum="bos"] .cevap { display: none; }
+  #karar, #isKarar { font-size: 20px; font-weight: 700; letter-spacing: -.012em; line-height: 1.2; } #karar { white-space: nowrap; }
+  #isKart[data-ne="ayir"] .cevap { background: var(--yesil); }
+  #sonuc[data-durum="ayni"] .cevap { background: #fff; color: var(--murekkep); box-shadow: inset 0 -1px var(--cizgi); } #sonuc[data-durum="ayni"] #sezon { background: var(--dolgu) padding-box; }
+  #sonuc:not([data-durum="bos"]) #ad { order: -2; } #sonuc:not([data-durum="bos"]) .tablo { order: -1; margin-top: 2px; } #sonuc:not([data-durum="bos"]) .tablo p { justify-content: flex-start; } #sonuc:not([data-durum="bos"]) .tablo p > :first-child { display: none; } #sonuc[data-durum="degisti"] .cevap { background: #b84200; } #sonuc[data-tur="indirim"] .cevap, #isKart[data-ne="fazla"] .cevap { background: var(--kirmizi); } #isKart[data-ne="rpt"] .cevap, #isKart[data-ne="raf"] .cevap { background: #26272b; }
+  #serit { display: flex; align-items: center; gap: 8px; font-size: 16px; color: #fff; white-space: nowrap; } #serit b { font-weight: 400; } #serit b:empty { display: none; } #sonuc[data-tur="indirim"]:has(#oran:not(:empty)) #tur { display: none; }
+  #sezon { min-height: 48px; margin: -9px 0; padding: 0 12px; border: solid transparent; border-width: 8px 0; border-radius: 18px / 17px; background: #fff padding-box; font-weight: 600; color: var(--murekkep); }
+  .govde { flex: 1; display: flex; flex-direction: column; padding: 11px 18px 16px; }
+  #ad, #isUrun { font-size: 17px; font-weight: 600; line-height: 1.25; } #ad { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; } #ad:empty, #not:empty, #kod:empty, #eski:empty, #oran:empty, #isBilgi:empty { display: none; }
+  .fiyat { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-top: 7px; } .fiyat:not(:has(#yeni:not([hidden]))) { display: none; }
+  .yeni { display: flex; align-items: flex-start; white-space: nowrap; font-size: min(56px, calc((min(100vw, 460px) - 64px - min(122px, 31vw)) / var(--en, 2.5) / 1.03)); font-weight: 600; line-height: .95; letter-spacing: -.035em; } .yeni span { display: flex; flex-direction: column; align-self: stretch; justify-content: space-between; margin-left: .05em; letter-spacing: 0; } .yeni sup { font-size: .42em; line-height: 1; letter-spacing: -.02em; } .yeni i { font-style: normal; font-size: .28em; font-weight: 600; line-height: 1.15; }
+  .kucuk { position: relative; display: flex; flex-direction: column; align-items: flex-end; font-size: min(17px, 4.5vw); line-height: 1.32; white-space: nowrap; } #pesinYazi { position: absolute; opacity: 0; pointer-events: none; } .kucuk s { color: var(--ikinci); } #oran { font-weight: 600; color: var(--kirmizi); }
+  #taksit { margin-top: 6px; font-size: 15px; color: var(--ikinci); white-space: nowrap; } #taksit b { font-weight: 500; color: var(--murekkep); } #taksit s { margin-right: 4px; } #taksit s:empty { display: none; } #taksit i { font-style: normal; }
+  .tablo { margin-top: 12px; font-size: 15px; color: var(--ikinci); font-variant-numeric: tabular-nums; } .tablo p { display: flex; justify-content: space-between; gap: 12px; } .tablo:has(#kod:empty) { display: none; }
+  #not { font-weight: 500; margin-top: 8px; } #sonuc[data-durum="bos"] .govde { padding: 14px 24px 8px; } #sonuc[data-durum="bos"] #not { margin: 0; font-size: 17px; font-weight: 400; text-align: center; text-wrap: balance; } #sonuc[data-durum="bos"] .tablo { margin-top: 6px; color: #b5b7bc; } #sonuc[data-durum="bos"] .tablo p { justify-content: center; }
+  #oneri { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; } #oneri button { justify-content: space-between; min-height: 62px; } #oneri b { font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; } #oneri span { font-weight: 500; }
+  #noYaz, #barkodla, #geriAl { margin-top: 10px; } #basKutu { margin-top: 14px; } #basKutu button { flex: 1 1 0; padding: 0 10px; } #basKutu .ana { flex: 1.5 1 0; } #basHataKart { margin-top: 6px; font-size: 15px; }
+  #depoMod { flex: none; margin: 14px 18px 12px; } .yer { margin-top: 10px; font-size: 15px; } .yer:empty { display: none; }
+  #isBilgi { margin-top: 3px; font-size: 15px; color: var(--ikinci); white-space: pre-line; font-variant-numeric: tabular-nums; }
+
+  /* alt çubuk: üstte işler, altta liste / hemen oku / elle yaz */
+  #kip { flex: none; padding: 12px 0 max(12px, calc(var(--alt) - 4px)); background: #000; color: #fff; }
+  .kipDugme { display: grid; grid-template-columns: 48px 1fr 76px 1fr 48px; align-items: center; justify-items: center; padding: 2px 14px 0; } .kipDugme > * { grid-row: 1; } .kipDugme > button { background: none; } #isik { grid-column: 1; } #kalanDugme { grid-column: 2; } #cek { grid-column: 3; } #kalanDugme ~ .kipYan { grid-column: 4; } #yakin { grid-column: 5; }
+  .kipDugme > .kipKucuk { width: 48px; min-height: 48px; padding: 0; border: 3px solid transparent; border-radius: 24px; background: #2c2c2f padding-box; color: #fff; font-size: 15px; font-weight: 600; } .kipDugme > .kipKucuk[aria-pressed="true"] { background: #fff padding-box; color: #111; } .kipYan { flex-direction: column; gap: 5px; min-width: 64px; min-height: 66px; padding: 0; font-size: 12px; font-weight: 500; color: #c9cacf; } .kipYan i { display: grid; place-items: center; min-width: 44px; height: 44px; padding: 0 8px; border-radius: 13px; background: #2c2c2f; color: #fff; font-style: normal; font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  #cek { width: 70px; min-height: 70px; padding: 4px; border: 4px solid #fff; border-radius: 50%; } #cek::before { content: ""; width: 100%; aspect-ratio: 1; border-radius: 50%; background: #fff; transition: transform .12s, background .15s; } #cek:active { opacity: 1; } #cek:active::before { transform: scale(.88); background: #d3d4d8; } #cek[data-say="true"]::before { background: var(--turuncu); }
+
+  /* alttan açılan sayfalar */
+  .panel { --dugme: var(--kagit); position: fixed; top: calc(var(--ust) + 8px); left: 0; right: 0; height: calc(var(--boy, 100dvh) - var(--ust) - 8px); z-index: 5; background: var(--zemin); border-radius: 22px 22px 0 0; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, .55); overflow: hidden; display: flex; flex-direction: column; animation: cik .26s cubic-bezier(.2, .8, .25, 1); } @keyframes cik { from { transform: translateY(100%); } }
+  .panelBas { flex: none; display: flex; align-items: center; gap: 12px; padding: 8px 12px 4px 20px; } .panelBas h2 { flex: 1; font-size: 22px; font-weight: 700; letter-spacing: -.015em; } .panelBas .kapat { min-height: 48px; padding: 0 14px; border: solid transparent; border-width: 7px 4px; border-radius: 24px; background: #e2e3e7 padding-box; font-size: 15px; }
+  .panelIc { flex: 1; min-height: 0; overflow-y: auto; padding: 10px 16px max(24px, var(--alt)); display: flex; flex-direction: column; gap: 12px; } .panelIc > * { flex: none; }
+  .alan, #elle { display: block; width: 100%; min-height: 54px; margin-top: 6px; padding: 0 16px; background: var(--kagit); border: 0; border-radius: var(--kose); } #elle { min-height: 62px; margin: 0; font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; } #elle::placeholder { font-size: 17px; font-weight: 400; color: #74777d; }
+  #kalanlar, #basSiraListe { list-style: none; padding: 0 16px; background: var(--kagit); border-radius: 16px; } #kalanlar:empty { display: none; } #kalanlar li { padding: 11px 0; overflow-wrap: anywhere; } #kalanlar li + li, #basSiraListe li + li { border-top: 1px solid var(--cizgi); } #kalanlar li b { display: block; font-weight: 500; } #kalanlar li:has(button) { display: grid; grid-template-columns: 1fr auto; column-gap: 12px; } #kalanlar li button { grid-column: 2; grid-row: 1 / 3; min-height: 48px; padding: 0 0 0 12px; background: none; font-size: 15px; font-weight: 400; color: #b3121f; }
+  #kalanlar li span { display: flex; justify-content: space-between; gap: 10px; color: var(--ikinci); font-size: 15px; font-variant-numeric: tabular-nums; } #kalanlar li span i { font-style: normal; color: var(--murekkep); font-weight: 500; white-space: nowrap; }
+  #rafListe { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } #rafListe button { flex-direction: column; gap: 0; min-height: 66px; overflow-wrap: anywhere; } #rafListe span { font-weight: 400; font-size: 15px; color: var(--ikinci); } #rafListe button[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--turuncu); }
+  .bilgi h3 { font-size: 20px; font-weight: 600; } .bilgi ol { margin: 8px 0 18px; padding-left: 24px; } .bilgi li { padding: 6px 0 6px 4px; } .bilgi .ana { width: 100%; margin-bottom: 14px; } #safariNot { padding: 0 4px; font-size: 15px; color: var(--ikinci); }
+  #istasyonKutu { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; } #istasyonNot { font-weight: 500; } #istasyonNot:empty { display: none; }
+  #yaziciListe { display: flex; flex-direction: column; gap: 8px; } #yaziciListe button { justify-content: space-between; min-height: 62px; } #yaziciListe span { font-weight: 400; font-size: 15px; color: var(--ikinci); } #yaziciListe button[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--turuncu); }
+
+  /* basım */
+  #basIc { gap: 0; } #basDolu { display: flex; flex-direction: column; gap: 12px; } #basDolu h3 { padding: 10px 16px 0; font-size: 15px; font-weight: 400; color: var(--ikinci); }
+  .bosluk { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 90px 24px; text-align: center; } .bosluk b { font-size: 20px; font-weight: 600; }
+  .kaydir { display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px; padding: 0 16px; scrollbar-width: none; } .kaydir button { flex: none; min-height: 48px; padding: 0 15px; font-size: 15px; font-weight: 500; } .kaydir button[aria-pressed="true"] { background: var(--murekkep); color: #fff; }
+  .sahne { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 24px 12px 10px; background: #dfe0e4; border-radius: 20px; }
+  #kagit { position: relative; max-width: 100%; padding: 6px; background: #fff; border-radius: 4px; } #kagit canvas { display: block; max-width: 100%; height: auto; } #kagit b { display: none; } #kagit[data-rulo^="kirmizi"] { padding: 0; } #kagit[data-rulo^="kirmizi"] canvas { mix-blend-mode: multiply; background: none; } #kagit[data-rulo^="kirmizi"] b { position: absolute; top: 0; left: 0; display: grid; place-items: center; color: #fff; font-size: 20px; line-height: 1; letter-spacing: .06em; } #kagit[data-rulo="kirmizi yan"] b { writing-mode: vertical-rl; rotate: 180deg; font-size: 17px; }
+  #basOlcu { font-size: 15px; color: #505358; } #basGez { display: flex; align-items: center; gap: 6px; margin-top: -8px; font-weight: 500; font-variant-numeric: tabular-nums; } #basGez button { min-height: 48px; width: 52px; padding: 0; background: none; }
+  .ayar { background: var(--kagit); border-radius: 16px; overflow: hidden; } .ayar > * { display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 4px 12px 4px 16px; } .ayar > * + * { border-top: 1px solid var(--cizgi); } .ayar span { flex: 1; } .ayar select, .ayar input:not([type="checkbox"]), #basYaziciSec { min-height: 48px; margin: 0; padding: 0 10px; background-color: var(--dolgu); border: 0; border-radius: 10px; font-weight: 500; } .ayar select { flex: none; width: auto; max-width: 62%; padding: 0 36px 0 14px; } .ayar input:not([type="checkbox"]) { text-align: center; font-variant-numeric: tabular-nums; } .ayar input[type="number"] { width: 62px; -moz-appearance: textfield; appearance: textfield; } .ayar input::-webkit-inner-spin-button { display: none; } #basYaziciSec { max-width: 200px; overflow-wrap: anywhere; } #basYaziciSec b { font-weight: 500; }
+  [role="switch"] { appearance: none; -webkit-appearance: none; flex: none; position: relative; width: 51px; height: 31px; border-radius: 16px; background: #8b8e94; cursor: pointer; transition: background .15s; } [role="switch"]::after { content: ""; position: absolute; left: 2px; top: 2px; width: 27px; height: 27px; border-radius: 14px; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .25); transition: transform .15s; } [role="switch"]:checked { background: #188a50; } [role="switch"]:checked::after { transform: translateX(20px); }
+  #basSiraListe li { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 8px; padding: 11px 0 6px; } #basSiraListe div:first-child { grid-column: 1 / 3; cursor: pointer; } #basSiraListe div:first-child b { display: block; font-weight: 500; overflow-wrap: anywhere; } #basSiraListe div:first-child span { font-size: 15px; color: var(--ikinci); font-variant-numeric: tabular-nums; } #basSiraListe li[aria-current]:not(:only-child) div:first-child b { color: var(--turuncuYazi); }
+  .kopya { justify-self: start; min-height: 48px; padding: 0 12px 0 0; background: none; font-size: 15px; font-weight: 400; color: var(--turuncuYazi); } .say { display: flex; align-items: center; } .say button { min-height: 48px; width: 48px; padding: 0; background: none; font-size: 24px; font-weight: 400; } .say b { min-width: 28px; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .altBar { flex: none; display: flex; gap: 10px; padding: 10px 16px max(12px, var(--alt)); } .altBar button { flex: 1; padding: 0 8px; }
+
+  /* stok: üstte numaralar, altında adetler */
+  .stok { margin-top: 14px; } .stokBas { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 0 2px 7px; font-weight: 600; } .stokBas small { margin-left: 6px; font-size: 15px; font-weight: 400; color: var(--ikinci); } .stokBas > :last-child { white-space: nowrap; }
+  .stok table { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; padding: 7px 6px 6px; border-radius: 14px; background: var(--dolgu); font-variant-numeric: tabular-nums; } .stok table + table { margin-top: 8px; } .stok th, .stok td { padding: 0; text-align: center; } .stok th:first-child { width: 58px; padding-left: 6px; white-space: nowrap; text-align: left; font-size: 13px; font-weight: 400; color: var(--ikinci); }
+  .stok thead th { height: 27px; font-size: 15px; font-weight: 500; color: #54575c; } .stok tbody td { height: 34px; font-size: min(22px, 5.8vw); font-weight: 600; letter-spacing: -.01em; white-space: nowrap; } .stok td.yok { font-size: 15px; font-weight: 400; color: #6d7075; } .stok thead th.bu { border-radius: 8px; background: var(--murekkep); color: #fff; font-weight: 600; }
+  .stokYok { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 15px; color: var(--ikinci); } .stokYok button { min-height: 48px; padding: 0 16px; font-size: 15px; color: var(--murekkep); }
+
+  /* sayım */
+  #sayOrtu { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  #sayDugme { margin-top: 6px; } #sayDugme .yan { margin-top: 10px; } #sayDugme .yan > * { flex: 1 1 0; padding: 0 8px; } #isUrun:empty { display: none; }
+  .saySatir { display: flex; align-items: center; justify-content: space-between; gap: 12px; } .sayKutu { font-size: 17px; color: var(--ikinci); } .sayKutu b { font-size: 52px; font-weight: 700; line-height: 1; letter-spacing: -.03em; color: var(--murekkep); font-variant-numeric: tabular-nums; } .sayKutu i { font-style: normal; font-size: 15px; } #sayDugme .say { gap: 8px; } #sayDugme .say button { width: 56px; min-height: 52px; border-radius: 14px; background: var(--dolgu); font-size: 26px; }
+
+  /* RPT numaraları, seçim şeridi */
+  .sekme { display: flex; margin-top: 12px; padding: 3px; border-radius: 12px; background: #e3e4e8; } .sekme button { flex: 1; min-height: 48px; padding: 0 2px; font-size: 15px; font-weight: 500; background: none; border-radius: 10px; } .sekme button[aria-pressed="true"] { background: #fff; font-weight: 600; box-shadow: 0 1px 4px rgba(0, 0, 0, .14); } .orta:has(#sonuc[data-durum="bos"]:not([hidden])) .sekme { background: #2c2c2f; } .orta:has(#sonuc[data-durum="bos"]:not([hidden])) .sekme button[aria-pressed="true"] { background: #6a6a70; box-shadow: none; }
+  #bedenler { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 10px; } #bedenler:empty, .sekme:empty { display: none; } #bedenler button { position: relative; min-height: 50px; padding: 0; font-size: 19px; font-weight: 500; } #bedenler button[data-kac] { background: var(--turuncuAcik); box-shadow: inset 0 0 0 2px var(--turuncu); font-weight: 600; } #bedenler button[data-kac]::after { content: attr(data-kac); position: absolute; right: -5px; top: -6px; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 11px; background: #b84200; color: #fff; font-size: 14px; line-height: 22px; }
+
+  /* Yazdır ekranına giden sayfa: etiketin resmi + köprünün okuduğu kod */
+  #cikti { display: none; }
+  @media print { html, body { height: auto !important; overflow: visible !important; display: block; background: #fff; } main, .panel { display: none !important; } #cikti { display: block; } #cikti section { break-after: page; } #cikti section:last-child { break-after: auto; } #cikti canvas { display: block; width: 62%; border: 1px solid #999; } #cikti [data-yatik="true"] canvas { width: 100%; } #cikti p { margin-top: 10px; font: 7px/1.25 ui-monospace, Menlo, monospace; color: #777; word-break: break-all; } }
+
+  @media (max-height: 740px) { .cevap { min-height: 46px; padding-block: 4px; } .govde { padding: 8px 16px 12px; } #ad { -webkit-line-clamp: 1; } #basKutu { margin-top: 10px; } .stok { margin-top: 10px; } .kipYan { min-height: 54px; gap: 2px; } .kipYan i { height: 34px; font-size: 16px; } #cek { width: 54px; min-height: 54px; border-width: 3px; } .nisan { --yari: 46px; bottom: 32px; } .ust { padding-bottom: 22px; } }
+  [data-uzun="true"] #oran span { display: none; } @media (max-width: 350px) { #tamam { font-size: 13px; } #oran span { display: none; } .stok table { padding: 7px 4px 6px; } .stok th:first-child { width: 54px; padding-left: 4px; } .stok tbody td { font-size: 17px; } #serit { font-size: 14px; gap: 5px; } #karar { font-size: 15px; } .imza svg { width: 84px; } }
+  @media (max-height: 620px) { #kamera, #kameraYok { min-height: 25dvh; } .nisan { bottom: 28px; min-height: 48px; border-radius: 14px; } .nisan::after { border-radius: 14px; } #kameraYok { padding-top: calc(76px + var(--ust)); } }
+  @media (min-width: 600px) { html { background: #cfd0d4; } body { max-width: 460px; margin: 0 auto; } .panel { left: 50%; right: auto; width: 460px; margin-left: -230px; box-shadow: none; } }
+  @media (prefers-reduced-motion: reduce) { .panel { animation: none; } [role="switch"], [role="switch"]::after, #cek::before { transition: none; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></symbol><symbol id="i-isik" viewBox="0 0 24 24"><path fill="currentColor" d="M13.4 2.6 5.2 13.1h5.2l-1.3 8.3 8.7-11.3h-5.4z"/></symbol><symbol id="i-ev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m3.8 11 8.2-7 8.2 7M6 9.5V20h12V9.5M10 20v-5.5h4V20"/></symbol><symbol id="i-kapat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m6.5 6.5 11 11M17.5 6.5l-11 11"/></symbol><symbol id="i-tus" viewBox="0 0 24 24"><path fill="currentColor" d="M5 5h3.4v3.4H5zM10.3 5h3.4v3.4h-3.4zM15.6 5H19v3.4h-3.4zM5 10.3h3.4v3.4H5zM10.3 10.3h3.4v3.4h-3.4zM15.6 10.3H19v3.4h-3.4zM5 15.6h3.4V19H5zM10.3 15.6h3.4V19h-3.4zM15.6 15.6H19V19h-3.4z"/></symbol><symbol id="i-geri" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></symbol></svg>
+<main>
+  <section id="ev">
+    <header class="evBas"><div><h1>Reyon</h1><p id="evTarih"></p></div></header>
+    <div class="ic">
+      <button class="evAna" data-is="etiket"><svg class="evResim" viewBox="0 0 104 120" aria-hidden="true"><g transform="rotate(-14 60 60)"><path fill="#fff" d="M44 24h62q8 0 8 8v56q0 8-8 8H44L14 66q-5-6 0-12z"/><circle cx="31" cy="60" r="6" fill="#cf4800"/><path fill="#17181b" d="M50 38h5v32h-5zM59 38h2v32h-2zM65 38h7v32h-7zM76 38h2v32h-2zM82 38h4v32h-4zM90 38h2v32h-2zM96 38h6v32h-6z"/><path fill="#c9cacf" d="M50 77h34v6H50z"/></g></svg>
+        <b>Etiket değişimi</b><span id="evEtiket"></span><span id="evBulunan"></span><i id="evAnaYazi">Barkod okut</i></button>
+      <div class="kutular"><button class="isKutu" data-is="sayim"><svg viewBox="0 0 64 50" aria-hidden="true"><path d="M3 21h58M3 43h58M6 5v42M58 5v42" class="k"/><path class="t" d="M12 20v-8h7l7 5q4 0 4 3z"/><path class="d" d="M35 20v-8h7l7 5q4 0 4 3zM12 42v-8h7l7 5q4 0 4 3z"/><path class="t" d="M35 42v-8h7l7 5q4 0 4 3z"/></svg><b>Sayım</b><span id="evSayim"></span></button><button class="isKutu" data-is="rpt"><svg viewBox="0 0 64 50" aria-hidden="true"><path class="d" d="M5 25h24v20H5z"/><path class="k" d="M5 32h24"/><path class="t" d="M35 25h24v20H35z"/><path d="M35 32h24" stroke="#fff" stroke-width="2"/><path class="k" stroke-dasharray="4 3" d="M20 4h24v16H20z"/><path class="k" d="M32 8v8M28 12h8"/></svg><b>RPT listesi</b><span id="evRpt"></span></button><button class="isKutu" data-is="iade"><svg viewBox="0 0 64 50" aria-hidden="true"><path class="d" d="M10 20h34v26H10z"/><path class="k" d="M10 28h34M27 20v8"/><path class="o" d="M58 34V17q0-7-7-7H28M35 3l-7 7 7 7"/></svg><b>İade</b><span id="evIade"></span></button><button class="isKutu" data-is="transfer"><svg viewBox="0 0 64 50" aria-hidden="true"><path class="d" d="M3 24h22v22H3z"/><path class="t" d="M39 24h22v22H39z"/><path class="k" d="M3 31h22"/><path d="M39 31h22" stroke="#fff" stroke-width="2"/><path class="o" d="M14 12h34M41 5l7 7-7 7"/></svg><b>Transfer</b><span id="evTransfer"></span></button><button class="isKutu" data-is="depo"><svg viewBox="0 0 64 50" aria-hidden="true"><path class="k" d="M5 4v43M59 4v43M5 24h54M5 44h54"/><path class="d" d="M10 10h13v13H10zM26 14h12v9H26zM10 31h16v12H10z"/><path class="t" d="M42 9h12v14H42z"/><path class="d" d="M30 34h11v9H30z"/></svg><b>Depo yeri</b><span id="evDepo"></span></button><button class="isKutu" id="evSorDugme"><svg viewBox="0 0 64 50" aria-hidden="true"><path class="d" d="M5 6h38v28H5z"/><path class="k" d="M12 13v13M17 13v13M23 13v13M27 13v13M34 13v13"/><circle cx="43" cy="30" r="11" fill="#fff"/><circle class="o" cx="43" cy="30" r="11"/><path class="o" d="m51 38 9 9"/></svg><b>Fiyat sor</b><span id="evSor">Numarayı yaz</span></button></div>
+      <div id="evGecmis" hidden><h2 class="bolum">Son okutulanlar</h2><div class="grup" id="gecmisListe"></div></div>
+      <h2 class="bolum">Listeler ve yazıcı</h2>
+      <div class="grup"><button class="isSatir" data-panel="pBas"><b>Basılacak etiketler</b><span id="evSira"></span></button><button class="isSatir" id="evExcel"><b>Haftalık fiyat listesi</b><span id="evListe"></span></button><button class="isSatir" id="stokAc"><b>Stok listesi</b><span id="evStok"></span></button><button id="evYazici" class="isSatir"><b>Yazıcı</b><span id="evYaziciYazi" role="status"></span></button><button id="evOzet" class="isSatir"><b>Durum özetini paylaş</b><span id="evOzetYazi" role="status">Metin olarak</span></button></div>
+      <footer class="imza"><svg viewBox="0 0 145 1" preserveAspectRatio="none" shape-rendering="crispEdges" role="img" aria-label="Yakup Çeri imza barkodu"><path fill="#1a1a1a" d="M0 0h2v1h-2zM3 0h1v1h-1zM6 0h1v1h-1zM11 0h3v1h-3zM15 0h2v1h-2zM18 0h1v1h-1zM22 0h1v1h-1zM24 0h1v1h-1zM28 0h2v1h-2zM33 0h1v1h-1zM35 0h2v1h-2zM40 0h3v1h-3zM44 0h2v1h-2zM47 0h3v1h-3zM51 0h3v1h-3zM55 0h3v1h-3zM59 0h3v1h-3zM63 0h2v1h-2zM66 0h2v1h-2zM69 0h2v1h-2zM73 0h2v1h-2zM77 0h1v1h-1zM81 0h1v1h-1zM85 0h2v1h-2zM88 0h1v1h-1zM92 0h2v1h-2zM95 0h1v1h-1zM99 0h2v1h-2zM104 0h1v1h-1zM106 0h3v1h-3zM110 0h2v1h-2zM115 0h1v1h-1zM119 0h1v1h-1zM121 0h1v1h-1zM123 0h3v1h-3zM129 0h2v1h-2zM132 0h2v1h-2zM137 0h3v1h-3zM141 0h1v1h-1zM143 0h2v1h-2z"/></svg><div><b>Yakup Çeri</b><span>Tasarım ve yazılım</span></div><span class="surum" id="evSurum"></span></footer>
+    </div>
+  </section>
+
+  <section id="stokEkran" hidden>
+    <header class="bas"><button data-ev aria-label="Ana menü"><svg class="i" aria-hidden="true"><use href="#i-geri"/></svg></button><h1>Stok listesi</h1></header>
+    <div class="ic">
+      <label class="dugme yukle"><b id="stokYazi" role="status">Stok listesi yükle</b><span>Generic ya da barkod, numara ve adet yazan Excel</span><i>Dosya seç</i><input id="stokDosya" type="file" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></label>
+      <p id="stokHata" class="uyari" role="alert"></p>
+      <label class="sec" id="stokMagaza" for="secMagaza" hidden>Mağazanız<select id="secMagaza"></select></label>
+      <p id="stokBilgi" class="soluk"></p>
+      <p class="soluk">Yükleyince okuttuğun ürünün numara numara adedi çıkar. Liste bu telefonda kalır.</p>
+      <button id="stokSil" hidden>Stok listesini kaldır</button>
+    </div>
+  </section>
+
+  <section id="bos" hidden>
+    <header class="bas"><button data-ev aria-label="Ana menü"><svg class="i" aria-hidden="true"><use href="#i-geri"/></svg></button><h1>Etiket değişimi</h1></header>
+    <div class="ic">
+      <label class="dugme yukle"><b id="yukleYazi" role="status">Excel listesi yükle</b><span>Haftalık fiyat listesi, .xlsx ya da .csv</span><i>Dosya seç</i><input id="dosya" type="file" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></label>
+      <p id="dosyaHata" class="uyari" role="alert"></p>
+      <p class="soluk">Liste bu telefonda kalır, hiçbir yere gönderilmez.</p>
+      <button id="vazgec" hidden>Vazgeç, eski listeyle devam et</button>
+      <div class="ornekTablo" role="img" aria-label="Excel'de olması gereken sütunlar: Generic No ya da barkod, eski fiyat, yeni fiyat"><p>Excel'de bu sütunlar olsun</p><table><tr><th>Generic</th><th>PSF</th><th>Yeni PSF</th></tr><tr><td>900000101</td><td>2.499,99</td><td>1.499,99</td></tr><tr><td>900000102</td><td>1.299,99</td><td>949,99</td></tr></table></div>
+      <button id="ornekDugme">Örnek listeyle dene</button>
+      <p class="soluk" id="kurNot"></p>
+      <button id="kur" hidden>Telefona kur</button>
+    </div>
+  </section>
+
+  <section id="topYukle" hidden>
+    <header class="bas"><button data-ev aria-label="Ana menü"><svg class="i" aria-hidden="true"><use href="#i-geri"/></svg></button><h1 id="topBaslik"></h1></header>
+    <div class="ic">
+      <label class="dugme yukle"><b id="topYazi" role="status">Excel listesi yükle</b><span>Toplanacak ürünlerin listesi</span><i>Dosya seç</i><input id="topDosya" type="file" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></label>
+      <p id="topHata" class="uyari" role="alert"></p>
+      <button class="buyuk" id="topListesiz"><b>Listesiz başla</b><span>Okuttuğun her kutu koliye yazılır</span></button>
+      <button id="topVazgec" hidden>Vazgeç, devam et</button>
+    </div>
+  </section>
+
+  <section id="sor" hidden>
+    <header class="bas"><button data-ev aria-label="Ana menü"><svg class="i" aria-hidden="true"><use href="#i-geri"/></svg></button><h1>Bu liste hangisi?</h1></header>
+    <div class="ic">
+      <p id="sorOzet" class="soluk"></p>
+      <p>Listede sezon mu outlet mi yazmıyor.</p>
+      <button class="buyuk" data-sezon="SEZON"><b>Sezon</b><span>Rafta bir modele tek etiket</span></button>
+      <button class="buyuk" data-sezon="OUTLET"><b>Outlet</b><span>Her kutuda ayrı etiket</span></button>
+      <button data-sezon="">Karışık (yazmasın)</button>
+    </div>
+  </section>
+
+  <section id="calis" hidden>
+    <header class="ust"><button data-ev class="evDugme" aria-label="Ana menü"><svg class="i" aria-hidden="true"><use href="#i-ev"/></svg></button><div class="ustYazi"><b id="isAdi"></b><div id="durum"><p><span id="sKalan"></span><span id="sOzet"></span></p><div class="yol" id="yol" aria-hidden="true"><div id="cubuk"></div></div></div><p id="tamam" role="status" hidden></p>
+      <div class="hap"><button id="koliDugme" class="hapD" hidden></button></div></div>
+      <div class="ustDugme"><button data-panel="pListe" id="excelDugme" class="hapD">Excel</button><button id="isExcel" class="hapD" hidden>Excel</button></div></header>
+    <div id="kamera" hidden><video playsinline muted autoplay></video><canvas id="sayOrtu" aria-hidden="true"></canvas><i class="nisan" id="nisan" aria-hidden="true"></i>
+      <p id="sesNot" hidden>Ses için ekrana bir kez dokun</p></div>
+    <div id="kameraYok"><p id="kameraNot" class="uyari" role="alert"></p><div class="yan"><button id="kameraAc" class="ana">Kamerayı aç</button><label class="dugme">Fotoğrafla okut<input id="foto" type="file" accept="image/*" capture="environment" hidden></label></div></div>
+    <div class="orta" id="orta">
+      <div id="depoMod" class="sekme" role="group" aria-label="Depo işi" hidden><button data-mod="bul" aria-pressed="true">Bul</button><button data-mod="koy" aria-pressed="false">Rafa yaz</button></div>
+      <article id="sonuc" data-durum="bos" aria-live="assertive" aria-atomic="true">
+        <div class="cevap"><h2 id="karar"></h2><p id="serit" hidden><b id="tur"></b><button id="sezon" aria-label="Sezon ya da outlet, yanlışsa dokunup değiştir" hidden></button></p></div>
+        <div class="govde">
+          <p id="ad"></p>
+          <div class="fiyat"><p class="yeni" id="yeni" hidden><b id="yeniTam"></b><span><sup id="yeniKurus"></sup><i>TL</i></span></p><p class="kucuk" id="pesin" hidden><span id="pesinYazi"></span><s id="eski"></s><b id="oran"></b></p></div>
+          <p id="taksit" hidden>Taksitli <s id="taksitEski"></s><b id="taksitYeni"></b> <i id="taksitNot"></i></p>
+          <p id="not"></p>
+          <div id="basKutu" class="yan" hidden><button id="basHemen" class="ana"><span>Etiket bas</span></button><button id="basEkle">Sıraya ekle</button><button id="basAc" class="ana" data-panel="pBas">Bas</button></div>
+          <p id="yer" class="yer"></p>
+          <p id="basHataKart" class="uyari" role="alert"></p>
+          <div id="oneri" hidden></div>
+          <button id="noYaz" class="ana" hidden>Generic No'yu yaz</button>
+          <button id="barkodla" hidden>Numarasız, barkodla ekle</button>
+          <div id="stok" class="stok" hidden></div>
+          <div class="tablo"><p><span>Ürün no</span><span id="kod"></span></p></div>
+        </div>
+      </article>
+      <article id="isKart" hidden>
+        <div class="cevap"><h2 id="isKarar"></h2></div>
+        <div class="govde">
+          <p id="isUrun"></p>
+          <p id="isBilgi"></p>
+          <p id="isYer" class="yer"></p>
+          <div id="isStok" class="stok" hidden></div>
+          <div id="bedenGrup" class="sekme" role="group" aria-label="Beden grubu"></div>
+          <div id="bedenler" role="group" aria-label="Eksik numaralar"></div>
+          <button id="geriAl" hidden>Son eklediğimi geri al</button>
+          <div id="sayDugme" hidden><div class="saySatir"><p class="sayKutu"><b id="sayKac" aria-live="polite">0</b> kutu <i id="sayEk"></i></p><div class="say"><button id="ekEksi" aria-label="Bir azalt">−</button><button id="ekArti" aria-label="Okunmayan kutuyu elle ekle">+</button></div></div><div class="yan"><button id="sayKaydet" class="ana">Kaydet</button><label class="dugme">Fotoğraftan oku<input id="sayFoto" type="file" accept="image/*" multiple hidden></label></div></div>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section id="sutun" hidden>
+    <header class="bas"><button data-ev aria-label="Ana menü"><svg class="i" aria-hidden="true"><use href="#i-geri"/></svg></button><h1>Sütunları seç</h1></header>
+    <div class="ic">
+      <p id="sutunHata" class="uyari" role="alert"></p>
+      <div><label class="sec" for="secBarkod">Barkod<select id="secBarkod"></select></label><label class="sec" for="secEski">Eski fiyat (peşin)<select id="secEski"></select></label><label class="sec" for="secYeni">Yeni fiyat (peşin)<select id="secYeni"></select></label>
+        <details id="digerSutun"><summary>Diğer sütunlar</summary><label class="sec" for="secListeTipi">Liste tipi (yalnız 81 alınır)<select id="secListeTipi"></select></label><label class="sec" for="secAd">Ürün adı<select id="secAd"></select></label><label class="sec" for="secTaksitEski">Eski fiyat (taksitli)<select id="secTaksitEski"></select></label><label class="sec" for="secTaksitYeni">Yeni fiyat (taksitli)<select id="secTaksitYeni"></select></label><label class="sec" for="secTur">İndirim mi, revize mi<select id="secTur"></select></label><label class="sec" for="secSezon">Sezon mu, outlet mi<select id="secSezon"></select></label><label class="sec" for="secGeneric">Generic No<select id="secGeneric"></select></label></details>
+      </div>
+      <div class="yan"><button id="sutunUygula" class="ana">Bu sütunlarla oku</button><button id="sutunVazgec">Vazgeç</button></div>
+    </div>
+  </section>
+  <nav id="kip" aria-label="İşler" hidden>
+    <div class="kipDugme" id="kipDugme"><button id="isik" class="kipKucuk" hidden aria-pressed="false" aria-label="Işık"><svg class="i" aria-hidden="true"><use href="#i-isik"/></svg></button><button id="kalanDugme" class="kipYan" data-panel="pKalan"><i id="kalanSayi">0</i><span id="kalanYazi">Kalanlar</span></button><button id="cek" aria-label="Hemen oku"></button><button class="kipYan" data-panel="pElle"><i><svg class="i" aria-hidden="true"><use href="#i-tus"/></svg></i>Elle yaz</button><button id="yakin" class="kipKucuk" hidden aria-pressed="false" aria-label="Yakınlaştır">2x</button></div>
+  </nav>
+</main>
+
+<div class="panel" id="pKalan" role="dialog" aria-modal="true" aria-labelledby="pKalanBas" hidden>
+  <div class="panelBas"><h2 id="pKalanBas">Kalanlar</h2><button class="kapat">Kapat</button></div>
+  <div class="panelIc">
+    <button id="paylas" class="ana">Kalanları paylaş</button>
+    <button id="paylasExcel" hidden>Excel dosyası olarak paylaş</button>
+    <p id="bildirim" class="soluk" role="status"></p>
+    <ul id="kalanlar"></ul>
+    <button id="isTemizle" hidden>Listeyi temizle</button>
+  </div>
+</div>
+<div class="panel" id="pRaf" role="dialog" aria-modal="true" aria-labelledby="pRafBas" hidden>
+  <div class="panelBas"><h2 id="pRafBas">Hangi raf?</h2><button class="kapat">Kapat</button></div>
+  <div class="panelIc">
+    <label class="sec" for="rafYeni">Yeni raf adı<input id="rafYeni" class="alan" maxlength="24" autocomplete="off" enterkeyhint="done" placeholder="Örnek: Sol 1"></label>
+    <button id="rafEkle" class="ana">Rafı ekle ve seç</button>
+    <div id="rafListe"></div>
+    <p class="soluk">Rafların numarası yoksa kâğıda aynı adı yazıp rafa yapıştır, sonra bulman kolay olur.</p>
+  </div>
+</div>
+<div class="panel" id="pYazici" role="dialog" aria-modal="true" aria-labelledby="pYaziciBas" hidden>
+  <div class="panelBas"><h2 id="pYaziciBas">Yazıcı</h2><button class="kapat">Kapat</button></div>
+  <div class="panelIc"><p id="yaziciNot" role="status"></p><div id="yaziciYok" class="bilgi" hidden><h3>Etiket nasıl basılır</h3><ol><li>Mağazanın Wi-Fi'ına bağlan. Köprü telefonu açık olsun.</li><li>Ürünü okut, "Etiket bas"a dokun. Yazdır ekranı açılır.</li><li>İlk seferde yazıcı olarak <b>Reyon Etiket</b>'i seç. Sonra yalnız Yazdır'a bas.</li></ol><button id="yaziciOkut" class="ana">Ürün okutmaya başla</button><p class="soluk">Köprü telefonu, içinde Reyon uygulaması olan tek telefondur ve Zebra'ya o bağlanır. Öbür telefonlara bir şey kurulmaz.</p></div><div id="yaziciListe"></div><button id="yaziciAra">Yeniden ara</button><div id="istasyonKutu" hidden><div class="ayar"><label><span>Bu telefon köprü olsun</span><input id="istasyon" type="checkbox" role="switch"></label></div><p class="soluk">Aynı Wi-Fi'daki iPhone'lar, bir şey kurmadan Safari'den bu telefon üstünden basar.</p><p id="istasyonNot" role="status"></p></div></div>
+</div>
+<div class="panel" id="pBas" role="dialog" aria-modal="true" aria-labelledby="pBasBas" hidden>
+  <div class="panelBas"><h2 id="pBasBas">Etiket basımı</h2><button class="kapat">Kapat</button></div>
+  <div class="panelIc" id="basIc">
+    <div id="basBos" class="bosluk"><b>Sırada etiket yok</b><p class="soluk">Ürünü okut, "Sıraya ekle"ye dokun.</p></div>
+    <div id="basDolu">
+      <div id="basSekme" class="kaydir" role="group" aria-label="Kâğıda göre etiketler"></div>
+      <div class="sahne">
+        <div id="kagit"><b aria-hidden="true">İNDİRİM</b><canvas id="basOn" role="img" aria-label="Basılacak etiketin önizlemesi"></canvas></div>
+        <p id="basOlcu"></p>
+        <div id="basGez"><button id="basGeri" aria-label="Önceki etiket"><svg class="i" aria-hidden="true"><use href="#i-geri"/></svg></button><span id="basSayfa"></span><button id="basIleri" aria-label="Sonraki etiket"><svg class="i" aria-hidden="true"><use href="#i-ok"/></svg></button></div>
+      </div>
+      <p id="basHataPanel" class="uyari" role="alert"></p>
+      <p id="basIlk" class="soluk" hidden>İlk baskı: türü ve kâğıt ölçüsünü kontrol et, bir tane basıp bak. Düzgün çıkınca "Etiket bas" tek dokunuşla basar.</p>
+      <p id="safariNot" class="bilgi">"Bas" deyince iPhone'un Yazdır ekranı açılır. İlk seferde yazıcı olarak <b>Reyon Etiket</b>'i seç, sonra hatırlar.</p>
+      <div class="ayar">
+        <label><span>Etiket türü</span><select id="basTip"></select></label>
+        <div id="basYaziciSatir" hidden><span>Yazıcı</span><button id="basYaziciSec"><b id="basYaziciAd"></b></button></div>
+        <label><span>Fiyat tarihi</span><input id="basTarih" type="date"></label>
+        <div><span id="olcuAd">Kâğıt, en x boy (mm)</span><input id="basEn" type="number" inputmode="numeric" min="20" max="104" aria-label="Kâğıdın eni, milimetre"><input id="basBoy" type="number" inputmode="numeric" min="20" max="150" aria-label="Kâğıdın boyu, milimetre"></div>
+        <label id="basTaksitSatir"><span>Taksitliyi de bas (tahmini, +%11)</span><input id="basTaksit" type="checkbox" role="switch"></label>
+        <label id="basYaziSatir"><span id="basYaziAd"></span><input id="basYazi" type="checkbox" role="switch"></label>
+        <label><span>Okutunca kendiliğinden ekle</span><input id="basOto" type="checkbox" role="switch"></label>
+      </div>
+      <h3>Sıradakiler</h3>
+      <ul id="basSiraListe"></ul>
+      <button id="basBosalt">Sırayı boşalt</button>
+    </div>
+  </div>
+  <div class="altBar" id="basAlt"><button id="basKopya">Barkodu kopyala</button><button id="basGonder" class="ana"><span id="basGonderYazi"></span></button></div>
+</div>
+<div class="panel" id="pElle" role="dialog" aria-modal="true" aria-labelledby="pElleBas" hidden>
+  <div class="panelBas"><h2 id="pElleBas">Numarayı yaz</h2><button class="kapat">Kapat</button></div>
+  <div class="panelIc">
+    <p id="elleBilgi" class="soluk"></p>
+    <input id="elle" inputmode="numeric" autocomplete="off" enterkeyhint="go" placeholder="Generic No ya da barkod" aria-label="Generic No ya da barkod" aria-describedby="elleIpucu">
+    <p id="elleIpucu" class="soluk">9 haneliyse son 6'sı yeter. Kutudaki 12 haneliyse tamamını yaz.</p>
+    <button id="elleDugme" class="ana">Bak</button>
+  </div>
+</div>
+<div class="panel" id="pListe" role="dialog" aria-modal="true" aria-labelledby="pListeBas" hidden>
+  <div class="panelBas"><h2 id="pListeBas">Excel ve ayarlar</h2><button class="kapat">Kapat</button></div>
+  <div class="panelIc">
+    <div class="grup"><div class="bilgiSatir"><span>Dosya</span><b id="listeAd"></b></div><div class="bilgiSatir"><span>Ürün</span><b id="listeUrun"></b></div><div class="bilgiSatir"><span>Fiyatı değişen etiket</span><b id="listeDegisen"></b></div><div class="bilgiSatir" id="listeSezonSatir"><span>Sezon / outlet</span><b id="listeSezon"></b></div></div>
+    <p id="listeNot" class="uyari"></p>
+    <button id="listeDugme" class="ana">Yeni Excel yükle</button>
+    <h2 class="bolum" id="sureBas">Okumadan önce barkodda bekleme</h2>
+    <div class="sekme" id="sureSec" role="group" aria-labelledby="sureBas" style="margin-top:-4px"><button data-ms="800">0,8 saniye</button><button data-ms="1500">1,5 saniye</button><button data-ms="3000">3 saniye</button></div>
+    <div class="ayar"><label><span>Okuyunca ses çıkar</span><input id="sesDugme" type="checkbox" role="switch"></label></div>
+    <h2 class="bolum">Liste işlemleri</h2>
+    <div class="grup"><button class="isSatir" id="sutunDugme" hidden><b>Sütunları elle seç</b></button><button class="isSatir sil" id="sifirla"><b>Okutulanları sıfırla</b></button><button class="isSatir sil" id="hafizaSil" hidden><b></b></button></div>
+    <details><summary>Ayrıntılar</summary>
+      <p id="listeOzet" class="soluk"></p><p id="listeAciklama" class="soluk"></p><p id="sutunBilgi" class="soluk"></p><p id="okuyucuBilgi" class="soluk"></p><p id="kameraGunluk" class="soluk"></p><p id="cevrimdisi" class="soluk"></p><p id="surumBilgi" class="soluk"></p>
+    </details>
+  </div>
+</div>
+<div id="cikti" aria-hidden="true"></div>
+<script type="module" src="uygulama.js"></script>
+</body>
+</html>
