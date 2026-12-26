@@ -143,6 +143,7 @@ export function kameraHataMetni(h) {
   }
 }
 
+const kucukKamera = () => { try { return localStorage["etiket.kucukKamera"] === "1"; } catch { return false; } };
 const anaEkrandan = () => navigator.standalone === true || !!globalThis.matchMedia?.("(display-mode: standalone)").matches;
 const bekle = ms => new Promise(c => setTimeout(c, ms));
 
@@ -178,7 +179,9 @@ export class Tarayici {
       const okuyucu = this.okuyucu ? Promise.resolve(this.okuyucu) : okuyucuKur(this.zorla);
       okuyucu.catch(() => {});
       uzadi = setTimeout(() => { if (gecerli() && !this.akis) { this.#yaz("cevap yok"); this.durum({ acik: false, hata: "Kamera cevap vermedi. 'Kamerayı aç'a yeniden dokun ya da 'Fotoğrafla okut'u kullan." }); } }, 10000);
-      const akis = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } } });
+      // küçük yazı (Ürün Kodu) ve küçük barkod için baştan yüksek çözünürlük; bu telefonda görüntü gelmediyse bir daha istenmez
+      const kucuk = tekrar || kucukKamera();
+      const akis = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: "environment" }, ...(kucuk ? { width: { ideal: 1920 }, height: { ideal: 1080 } } : { width: { ideal: 3840 }, height: { ideal: 2160 } }) } });
       clearTimeout(uzadi);
       if (!gecerli() || !this.istek) { akis.getTracks().forEach(t => t.stop()); return; }
       const iz = akis.getVideoTracks()[0], v = this.video;
@@ -192,7 +195,7 @@ export class Tarayici {
         if (this.akis !== akis || v.readyState >= 2) return;
         // iPhone'un bilinen hatası (WebKit 252465, 273938): ana ekrandan açılan uygulamada kamera bağlanır ama kare gelmez; Safari'de çalışır.
         const gunluk = this.gunluk; this.#yaz("görüntü gelmedi" + (iz.muted ? " (kapalı)" : "")); this.#birak();
-        if (!tekrar) { this.ac({ zorla: true, tekrar: true }); this.gunluk = gunluk.concat(this.gunluk); return; }
+        if (!tekrar) { try { localStorage["etiket.kucukKamera"] = "1"; } catch { /* saklanamadı */ } this.ac({ zorla: true, tekrar: true }); this.gunluk = gunluk.concat(this.gunluk); return; }
         this.durum({ acik: false, hata: anaEkrandan() ? "iPhone kamerayı ana ekrandaki uygulamaya vermiyor (Apple'ın bilinen hatası). 'Fotoğrafla okut'u kullan ya da siteyi Safari'den aç." : "Kamera görüntü vermiyor. 'Fotoğrafla okut'u kullan ya da telefonu yeniden başlat." });
       }, 3500);
       const y = iz.getCapabilities?.() ?? {};
