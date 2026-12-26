@@ -3,7 +3,7 @@
 import { dosyaSatirlari, listeCikar, sutunBul, sutunSecenekleri, sutunHarfi, barkodSade, fiyatYaz, fiyatParca, degisti, etiketNo, etiketKodu, etiketler, adYaz, genericSade, taksitTahmin, sezonTahmin, cumle, BIZIM_TIP, turBul, kalanMetni, bulunanMetni, numaraAyikla } from "./oku.js";
 import { Tarayici, Suzgec, Sabit, fotoOku, kareKes, okuyucuKur } from "./tara.js";
 import { yaziOkuyucu, numaralar } from "./yazi.js";
-import { Duvar, fotoBarkodlari } from "./say.js";
+import { Sayac, fotoBarkodlari } from "./say.js";
 import * as isler from "./isler.js";
 import { etiketCiz, tuvalResim, zplYaz, cpclYaz, TUR, pencere, kodYaz, kodOku } from "./etiketbas.js";
 import { bluetoothVar, yaziciHazir, yaziciSec, yaziciHatirla, yaziciDene, yazdir } from "./yazici.js";
@@ -155,8 +155,11 @@ async function yaziAra(barkod, kareAl, enCok) {
   let okur; try { okur = await yaziOkuyucu(); } catch { if (gecerli() && barkod) $("not").textContent = "Numarayı okuyamadım. Kutudaki Ürün Kodu'nu sen yaz."; return false; }
   for (let i = 0; i < enCok && gecerli(); i++) {
     const kare = kareAl(i); if (!kare) { await new Promise(c => setTimeout(c, 400)); continue; }
-    let n = []; try { n = numaralar(await okur.oku(kare), ek); } catch { /* bu kare okunamadı */ }
+    let n = [], y = ""; try { y = await okur.oku(kare); n = numaralar(y, ek); } catch { /* bu kare okunamadı */ }
     if (!gecerli()) return false;
+    // numara da model adı da ("RAISE" ve "5PR") aynı yazıda okunduysa iki kanıt var: sormadan kabul edilir
+    const kesin = barkod && n.find(x => { const p = String((liste && bul(x)?.ad) || katalog[x]?.[0] || "").toUpperCase().split(/\s+/).filter(Boolean).slice(-2), t = y.toUpperCase(); return p.length === 2 && p[0].length >= 4 && p[1].length >= 3 && p.every(s => t.includes(s)); });
+    if (kesin) { ogren(barkod, kesin); goster(kesin, "elle"); return true; }
     for (const x of n) oy.set(x, (oy.get(x) ?? 0) + 1);
     if ([...oy.values()].some(v => v >= 2)) break;
   }
@@ -182,9 +185,14 @@ function elleNumara(ham) {
   return uyan[0] ?? (barkodSade(r) || r);
 }
 
+/** Aynı modelin numaraları çoğunlukla art arda barkod taşır: yakınındaki barkod öğretildiyse o ürün önerilir (kullanıcı onaylar). */
+const komsu = k => { if (k.length !== 13) return ""; const s = Number(k.slice(0, 12)); let en = ["", 13]; for (const [b, g] of Object.entries(tanidik)) if (b.length === 13) { const f = Math.abs(Number(b.slice(0, 12)) - s); if (f && f < en[1]) en = [g, f]; } return en[0]; };
+let bekleyenYer = null; // tanınmayan barkodun karedeki son yeri: { x, y, en, an }
 const tanimsizYaz = k => {
-  bekleyenBarkod = k; sonucYaz("bos", { kod: k, not: (is === "etiket" ? "Excel'de barkod yok, bu kutuyu ilk kez görüyorum." : "Bu barkodu ilk kez görüyorum.") + " Kutudaki Ürün Kodu'nu göster, bir daha sormam." }); $("basKutu").hidden = true; // tek iş: numarayı öğrenmek
-  $("noYaz").textContent = "Generic No'yu yaz"; $("noYaz").classList.add("ana"); $("noYaz").hidden = false; geriBildirim("yok"); if (!fotoTuval) yaziAra(k, i => tarayici.kare(i % 2 === 0), 25);
+  bekleyenBarkod = k; sonucYaz("bos", { kod: k, not: (is === "etiket" ? "Excel'de barkod yok, bu kutuyu ilk kez görüyorum." : "Bu barkodu ilk kez görüyorum.") + " Etikete yaklaş, Ürün Kodu'nu okuyayım. Bir daha sormam." }); $("basKutu").hidden = true; // tek iş: numarayı öğrenmek
+  $("noYaz").textContent = "Modelden seç ya da numarayı yaz"; $("noYaz").classList.add("ana"); $("noYaz").hidden = false; geriBildirim("yok"); 
+  const g = komsu(k), ad = g && isAdYaz(g); if (ad) { const b = eleman("button", ""); b.className = "ana"; b.append(eleman("b", ad), eleman("span", "Evet, bu")); b.dataset.no = g; b.addEventListener("click", () => { ogren(k, g); goster(g, "elle"); }); $("oneri").replaceChildren(b); $("oneri").hidden = false; $("not").textContent = "Bu, az önceki ürünün başka numarası mı?"; $("noYaz").textContent = "Hayır, ben bulayım"; $("noYaz").classList.remove("ana"); return; }
+  if (!fotoTuval) yaziAra(k, i => tarayici.kare(i % 2 === 0, i % 3 !== 2 && bekleyenYer && performance.now() - bekleyenYer.an < 1500 ? bekleyenYer : null), 25);
 };
 
 // ---------- RPT, iade, transfer ----------
@@ -384,15 +392,15 @@ function sayimBekle(not = "Rafın barkodunu okut.") { say = null; tarayici.toplu
 /** Raf okundu: kamera artık kutuları sayar. */
 function rafAc(kod) {
   if (say?.raf === kod) return "raf"; if (say && sayToplam()) { $("isBilgi").textContent = `${kod} rafına geçmeden önce ${say.raf} sayımını kaydet.`; return "raf"; }
-  say = { raf: kod, duvar: new Duvar(), elle: 0 }; const o = raflar[kod];
-  $("sonuc").hidden = true; $("isKart").hidden = false; $("isKart").dataset.ne = "raf"; $("isKarar").textContent = kod; $("isUrun").textContent = ""; $("isBilgi").textContent = o ? `Bu raf ${o.an} saatinde ${o.adet} sayıldı. Kaydedersen yenisi geçer.` : "Kutulara yaklaş, sırayla ve yavaşça geç. Sayılan barkod yeşil olur.";
+  say = { raf: kod, duvar: new Sayac(), elle: 0 }; const o = raflar[kod];
+  $("sonuc").hidden = true; $("isKart").hidden = false; $("isKart").dataset.ne = "raf"; $("isKarar").textContent = kod; $("isUrun").textContent = ""; $("isBilgi").textContent = o ? `Bu raf ${o.an} saatinde ${o.adet} sayıldı. Kaydedersen yenisi geçer.` : "Kutuları sırayla göster. Sayılan barkod yeşil olur ve bip sesi çıkar.";
   $("isYer").textContent = ""; $("isStok").hidden = true; $("bedenGrup").replaceChildren(); $("bedenler").replaceChildren(); $("geriAl").hidden = true; $("sayDugme").hidden = false; $("kamera").classList.add("saymada"); tarayici.toplu(true); sayYaz(); kipYaz(); return "raf";
 }
 function sayYaz() { const n = sayToplam(); $("sayKac").textContent = n.toLocaleString("tr-TR"); $("sayEk").textContent = say.elle ? (say.elle > 0 ? "+" : "") + say.elle + " elle" : ""; $("sayKaydet").disabled = !n; $("ekEksi").disabled = !n; }
 /** Kamera karesindeki bütün barkodlar: [{ kod, x, y, en }] görünen alana oranla. */
 function sayGor(l, an, alanOran, kesin) {
   const u = l.filter(o => /^\d{8,14}$/.test(o.kod)).map(o => ({ ...o, kod: barkodSade(o.kod) })).filter(o => o.kod), d = say.duvar.gor(u.map(o => ({ kod: o.kod, x: o.x, y: o.y * alanOran, en: o.en })), an, kesin), yeni = u.filter((_, i) => d[i] === "yeni");
-  if (yeni.length) { geriBildirim("ayni"); const b = sayBilgi(yeni.at(-1).kod); $("isUrun").textContent = [b.ad || yeni.at(-1).kod, b.beden && b.beden + " numara"].filter(Boolean).join(", "); $("isBilgi").textContent = "Yeşil olmayan kutuda biraz bekle."; sayYaz(); }
+  if (yeni.length) { geriBildirim("ayni"); const b = sayBilgi(yeni.at(-1).kod); $("isUrun").textContent = [b.ad || yeni.at(-1).kod, b.beden && b.beden + " numara"].filter(Boolean).join(", "); $("isBilgi").textContent = "Sıradaki kutuyu göster. Yeşil olanı yeniden gösterme."; sayYaz(); }
   return u.map((o, i) => ({ ...o, ne: d[i] }));
 }
 /** Kameranın üstüne işaret: yeşil = sayıldı, beyaz = okunuyor */
@@ -402,7 +410,7 @@ function sayOrtu(l) {
 }
 async function sayFotograf(dosyalar) {
   const s = say; let top = 0; for (const [i, f] of dosyalar.entries()) { if (say !== s) return; $("isBilgi").textContent = `Fotoğraf okunuyor${dosyalar.length > 1 ? ` ${i + 1} / ${dosyalar.length}` : ""}…`; try { sayFotoOkur ??= await okuyucuKur("zxing"); const l = await fotoBarkodlari(f, sayFotoOkur); if (say !== s) return; top += l.length; if (l.length) s.foto = true; sayGor(l, performance.now(), 1, true); } catch { /* sıradaki fotoğraf */ } }
-  $("isBilgi").textContent = top ? `Fotoğrafta ${top} barkod okundu, canlı sayım durdu. Kalan kutular için yeni fotoğraf ekle.` : "Barkod okuyamadım. Daha yakından çek: karede en çok 3 kutu yan yana olsun."; if (!top) geriBildirim("yok");
+  $("isBilgi").textContent = top ? `Fotoğrafta ${top} barkod okundu, Kamerayla sürdürmek için turuncu düğmeye bas.` : "Barkod okuyamadım. Daha yakından çek: karede en çok 3 kutu yan yana olsun."; if (!top) geriBildirim("yok");
 }
 let sayFotoOkur = null;
 /** Kaydetmeden çıkılırsa sayılan kaybolmasın; daha büyük eski sayımın üstüne yarım sayım yazılmaz. */
@@ -520,7 +528,8 @@ const tarayici = new Tarayici(document.querySelector("#kamera video"), {
   zorla,
   bulundu(kodlar, an) {
     if (!hazir() || acikPanel || $("calis").hidden || Date.now() < basTut) return; // açık panel cevabı örter: o sırada okutulan sayılmasın
-    if (is === "sayim" && say?.foto) { sayOrtu([]); return; } if (is === "sayim" && say) { const v = document.querySelector("#kamera video"), baska = kodlar.find(x => x.uzaklik < 0.32 && isler.rafKodu(x.kod)); sayOrtu(sayGor(kodlar, an, v.clientHeight / (v.clientWidth || 1))); if (baska && isler.rafKodu(baska.kod) !== say.raf) rafAc(isler.rafKodu(baska.kod)); return; }
+    if (is === "sayim" && say?.foto) { sayOrtu([]); return; } if (is === "sayim" && say) { const v = document.querySelector("#kamera video"), baska = kodlar.find(x => x.uzaklik < 0.32 && isler.rafKodu(x.kod)); const he = say.hemen && kodlar.length > 0; if (he) say.hemen = false; sayOrtu(sayGor(kodlar, an, v.clientHeight / (v.clientWidth || 1), he)); if (baska && isler.rafKodu(baska.kod) !== say.raf) rafAc(isler.rafKodu(baska.kod)); return; }
+    if (bekleyenBarkod) { const y = kodlar.find(x => barkodSade(x.kod) === bekleyenBarkod); if (y) bekleyenYer = { x: y.x, y: y.y, en: y.en, an }; }
     const hepsi = kodlar.map(x => ({ k: is === "sayim" ? isler.rafKodu(x.kod) || (say ? "" : barkodSade(x.kod)) : barkodSade(x.kod), u: x.uzaklik })).filter(x => x.k), orta = hepsi.find(x => x.u < 0.32)?.k; // yalnız ortadaki: kenardaki komşu etiket okunmaz
     suzgec.tazele(hepsi.map(x => x.k), an);
     if (!orta || suzgec.gorulen.get(orta) === an) { dolum(0); return; } // az önce okundu, hâlâ görüşte
@@ -538,7 +547,7 @@ const tarayici = new Tarayici(document.querySelector("#kamera video"), {
 });
 let hemenAn = 0;
 $("cek").addEventListener("click", () => {
-  if (is === "sayim" && say) { $("sayFoto").click(); return; }
+  if (is === "sayim" && say) { if (!sonKamera.acik) { $("sayFoto").click(); return; } say.foto = false; say.hemen = true; tarayici.ac(); return; } // turuncu düğme: görüneni hemen say, kamera açık kalır
   if (!sonKamera.acik) { $("foto").click(); return; } // kamera yoksa telefonun kendi kamerası
   hemenAn = performance.now() + 2500; suzgec.gorulen.clear(); // az önce okunanı da yeniden okur
 });
@@ -609,7 +618,7 @@ function panelAc(id, acan) {
   if (id === "pKalan") kalanlariYaz();
   if (id === "pListe") $("kameraGunluk").textContent = "Kamera: " + (tarayici.gunluk.join(", ") || "henüz denenmedi") + ".";
   if (id === "pElle") { bekleyenBarkod = ""; $("elleBilgi").textContent = ""; } // yalnız "Generic No'yu yaz" düğmesi barkoda bağlar
-  if (id === "pElle") { const r = is === "sayim"; $("pElleBas").textContent = r ? "Raf kodunu yaz" : "Numarayı yaz"; $("elle").inputMode = r ? "text" : "numeric"; $("elle").placeholder = r ? "MDO150" : "Generic No ya da barkod"; $("elleIpucu").hidden = r; }
+  if (id === "pElle") { const r = is === "sayim"; $("pElleBas").textContent = r ? "Raf kodunu yaz" : "Numarayı yaz"; $("elle").inputMode = r ? "text" : "numeric"; $("elle").placeholder = r ? "MDO150" : "Generic No ya da barkod"; $("elleIpucu").hidden = $("elleAd").parentElement.hidden = r; $("elleAd").value = ""; $("elleSonuc").hidden = true; }
   (id === "pElle" ? $("elle") : acikPanel.querySelector(".kapat")).focus();
 }
 function panelKapat() { if (!acikPanel) return; acikPanel.hidden = true; acikPanel = null; document.querySelector("main").inert = false; panelAcan?.focus({ preventScroll: true }); panelAcan = null; }
@@ -695,6 +704,12 @@ function hafizaYaz() { const n = Object.keys(tanidik).length; $("hafizaSil").hid
 let hafizaAn = 0; // emekle öğretilen barkodlar tek yanlış dokunuşla gitmesin
 $("hafizaSil").addEventListener("click", () => { if (Date.now() - hafizaAn > 4000) { hafizaAn = Date.now(); $("hafizaSil").firstElementChild.textContent = "Emin misin? Bir daha dokun"; setTimeout(hafizaYaz, 4000); return; } hafizaAn = 0; tanidik = {}; saklaYaz(ANAHTAR.tanidik, tanidik); hafizaYaz(); });
 hafizaYaz();
+/** Model adıyla arama: haftalık listeden, dokununca numarası yazılmış gibi işler (bekleyen barkod varsa öğrenilir). */
+const sadeAd = s => String(s ?? "").toLocaleUpperCase("tr").replace(/İ/g, "I").replace(/Ş/g, "S").replace(/Ğ/g, "G").replace(/Ü/g, "U").replace(/Ö/g, "O").replace(/Ç/g, "C");
+$("elleAd").addEventListener("input", () => {
+  const p = sadeAd($("elleAd").value).split(/\s+/).filter(Boolean), l = []; if (p.join("").length >= 2) { const gor = new Set(); for (const u of liste?.urunler.values() ?? []) { const no = u.generic || u.barkod; if (gor.has(no)) continue; const a = sadeAd(adYaz(u)); if (p.every(s => a.includes(s))) { gor.add(no); l.push(u); if (l.length >= 8) break; } } }
+  $("elleSonuc").hidden = p.join("").length < 2; $("elleSonuc").replaceChildren(...(l.length ? l.map(u => { const b = eleman("button", ""), s = eleman("div", ""), g = eleman("div", ""); b.className = "gecmis"; s.append(eleman("b", adYaz(u)), eleman("span", u.generic || u.barkod)); g.append(eleman("b", u.yeni != null ? fiyatYaz(u.yeni) : "")); b.append(s, g); b.addEventListener("click", () => { $("elleAd").value = ""; $("elleSonuc").hidden = true; $("elle").value = u.generic || u.barkod; $("elleDugme").click(); }); return b; }) : [eleman("p", "Bu haftanın listesinde böyle bir model yok.")]));
+});
 $("elle").addEventListener("keydown", e => { if (e.key === "Enter") $("elleDugme").click(); });
 for (const b of document.querySelectorAll("[data-panel]")) b.addEventListener("click", () => panelAc(b.dataset.panel, b));
 for (const b of document.querySelectorAll(".kapat")) b.addEventListener("click", panelKapat);

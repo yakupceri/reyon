@@ -227,13 +227,17 @@ export class Tarayici {
   async #ekranAcik() { try { this.kilit = await navigator.wakeLock?.request("screen"); } catch { /* ekran kilidi desteklenmiyor: sorun değil */ } }
 
   /** Ekranda görünen kare, yazı okumak için. Kırmızı kanal: renkli etikette yazı daha net. */
-  kare(kirmizi) { const v = this.video; return this.akis && v.videoWidth ? kareKes(v, gorunenAlan(v.videoWidth, v.videoHeight, v.clientWidth, v.clientHeight), kirmizi) : null; }
+  kare(kirmizi, yer) {
+    const v = this.video; if (!this.akis || !v.videoWidth) return null; let a = gorunenAlan(v.videoWidth, v.videoHeight, v.clientWidth, v.clientHeight);
+    if (yer) { const e = yer.en * a.en, cx = a.x + yer.x * a.en, cy = a.y + yer.y * a.boy, x = Math.max(0, cx - 2.9 * e), y = Math.max(0, cy - 1.6 * e), en = Math.min(v.videoWidth, cx + 0.8 * e) - x, boy = Math.min(v.videoHeight, cy + 0.4 * e) - y; if (en > 80 && boy > 40) a = { x, y, en, boy }; } // kutu etiketi: Ürün Kodu barkodun solunda ve üstünde, küçük yazı büyütülür
+    return kareKes(v, a, kirmizi);
+  }
 
   /** Sayfa arka plana gidince kamerayı bırakır; geri gelince `ac()` yeniden açar. */
   kapat({ gecici = false } = {}) { if (!gecici) this.istek = false; this.#birak(); this.durum({ acik: false }); }
 
-  /** Sayım: karedeki bütün barkodlar okunur, kamera verebiliyorsa daha yüksek çözünürlük istenir (küçük barkod için). */
-  async toplu(ac) { if (!!this.hepsi === ac) return; this.hepsi = ac; try { await this.akis?.getVideoTracks()[0].applyConstraints(ac ? { width: { ideal: 3840 }, height: { ideal: 2160 } } : { width: { ideal: 1920 }, height: { ideal: 1080 } }); } catch { /* bu kamera vermiyor: eldekiyle okunur */ } }
+  /** Sayım: karedeki bütün barkodlar okunur. Kameranın ayarı DEĞİŞTİRİLMEZ: çözünürlük istemek iPhone'da görüntüyü kesebiliyor. */
+  toplu(ac) { this.hepsi = ac; }
 
   async isik(ac) { try { await this.akis?.getVideoTracks()[0].applyConstraints({ advanced: [{ torch: ac }] }); this.isikAcik = ac; } catch { /* bu kamerada ışık yok */ } this.#bildir(); }
   async yakin(ac) { try { await this.akis?.getVideoTracks()[0].applyConstraints({ advanced: [{ zoom: ac ? this.yetenek.yakin : 1 }] }); this.yakinAcik = ac; } catch { /* yakınlaştırma yok */ } this.#bildir(); }

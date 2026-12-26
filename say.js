@@ -41,6 +41,14 @@ export class Duvar {
   geri() { return this.kutular.pop() ?? null; }
 }
 
+/** Kasadaki okuyucu gibi: barkodlar görüşte kaldıkça yerine göre bir kez sayılır (Duvar); 1 sn hiç barkod görünmeyip yeniden gösterilirse yeni kutu sayılır. */
+export class Sayac {
+  constructor(ara = 1000) { this.ara = ara; this.duvar = new Duvar(); this.eski = []; this.son = -1e9; }
+  get adet() { return this.eski.length + this.duvar.adet; }
+  get kodlar() { const k = this.duvar.kodlar; for (const x of this.eski) k[x] = (k[x] ?? 0) + 1; return k; }
+  gor(l, an, kesin = false) { if (!l.length) return []; if (!kesin && this.duvar.adet && an - this.son > this.ara) { this.eski.push(...this.duvar.kutular.map(b => b.kod)); this.duvar = new Duvar(); } this.son = an; return this.duvar.gor(l, an, kesin); }
+}
+
 /** Aynı karede iki parçada da görülen barkodu teke indirir. */
 export const tekle = l => l.reduce((t, o) => (t.some(x => x.kod === o.kod && uzak(x, o) < Math.max(x.en, o.en) * 0.8) ? t : [...t, o]), []);
 
