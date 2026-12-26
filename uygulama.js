@@ -396,7 +396,7 @@ function rafAc(kod) {
   $("sonuc").hidden = true; $("isKart").hidden = false; $("isKart").dataset.ne = "raf"; $("isKarar").textContent = kod; $("isUrun").textContent = ""; $("isBilgi").textContent = o ? `Bu raf ${o.an} saatinde ${o.adet} sayıldı. Kaydedersen yenisi geçer.` : "Kutuları sırayla göster. Sayılan barkod yeşil olur ve bip sesi çıkar.";
   $("isYer").textContent = ""; $("isStok").hidden = true; $("bedenGrup").replaceChildren(); $("bedenler").replaceChildren(); $("geriAl").hidden = true; $("sayDugme").hidden = false; $("kamera").classList.add("saymada"); tarayici.toplu(true); sayYaz(); kipYaz(); return "raf";
 }
-function sayYaz() { const n = sayToplam(); $("sayKac").textContent = n.toLocaleString("tr-TR"); $("sayEk").textContent = say.elle ? (say.elle > 0 ? "+" : "") + say.elle + " elle" : ""; $("sayKaydet").disabled = !n; $("ekEksi").disabled = !n; }
+function sayYaz() { const n = sayToplam(); if (document.activeElement !== $("sayYazi")) $("sayYazi").value = ""; $("sayKac").textContent = n.toLocaleString("tr-TR"); $("sayEk").textContent = say.elle ? (say.elle > 0 ? "+" : "") + say.elle + " elle" : ""; $("sayKaydet").disabled = !n; $("ekEksi").disabled = !n; }
 /** Kamera karesindeki bütün barkodlar: [{ kod, x, y, en }] görünen alana oranla. */
 function sayGor(l, an, alanOran, kesin) {
   const u = l.filter(o => /^\d{8,14}$/.test(o.kod)).map(o => ({ ...o, kod: barkodSade(o.kod) })).filter(o => o.kod), d = say.duvar.gor(u.map(o => ({ kod: o.kod, x: o.x, y: o.y * alanOran, en: o.en })), an, kesin), yeni = u.filter((_, i) => d[i] === "yeni");
@@ -587,7 +587,7 @@ const listeSakla = () => saklaYaz(ANAHTAR.liste, { ad: liste.ad, notlar: liste.n
 /** Sezon/outlet: listede yazmıyorsa ürün yılından bulunur. Yanlış çıkanı kullanıcı karttaki yazıya dokunup çevirir, düzeltme sonraki listelerde de geçerli. */
 let sezonDuzelt = saklaOku(ANAHTAR.sezon, {});
 function sezonBul() {
-  const l = [...liste.urunler.values()], t = l.some(u => u.sezon) ? null : sezonTahmin(l); if (t) { liste.sezonSor = false; liste.notlar.push(`Sezon / outlet ürün yılından bulunur: ${t.yil} ürünleri sezon (${t.sezon.toLocaleString("tr-TR")}), eskiler outlet (${t.outlet.toLocaleString("tr-TR")}). Yanlış yazarsa okuttuktan sonra o yazıya dokun, düzelir.`); }
+  const l = [...liste.urunler.values()], t = l.some(u => u.sezon) ? null : sezonTahmin(l); if (t) { liste.sezonSor = false; liste.notlar.push(`Sezon / outlet ürün yılından bulunur: ${t.yil} ve ${t.yil - 1} ürünleri sezon (${t.sezon.toLocaleString("tr-TR")}), eskiler outlet (${t.outlet.toLocaleString("tr-TR")}). Yanlış yazarsa okuttuktan sonra o yazıya dokun, düzelir.`); }
   for (const u of l) { const d = sezonDuzelt[u.generic || u.barkod]; if (d) u.sezon = d; }
   return !!t;
 }
@@ -617,7 +617,7 @@ function panelAc(id, acan) {
   if (id === "pBas") basPanel(); if (id === "pRaf") rafYaz();
   if (id === "pKalan") kalanlariYaz();
   if (id === "pListe") $("kameraGunluk").textContent = "Kamera: " + (tarayici.gunluk.join(", ") || "henüz denenmedi") + ".";
-  if (id === "pElle") { bekleyenBarkod = ""; $("elleBilgi").textContent = ""; } // yalnız "Generic No'yu yaz" düğmesi barkoda bağlar
+  if (id === "pElle") { if ($("noYaz").hidden) bekleyenBarkod = ""; $("elleBilgi").textContent = bekleyenBarkod ? "Okuttuğun barkod bu ürüne bağlanacak: " + bekleyenBarkod : ""; } // soru ekrandaysa hangi düğmeden girilirse girilsin barkod öğrenilir
   if (id === "pElle") { const r = is === "sayim"; $("pElleBas").textContent = r ? "Raf kodunu yaz" : "Numarayı yaz"; $("elle").inputMode = r ? "text" : "numeric"; $("elle").placeholder = r ? "MDO150" : "Generic No ya da barkod"; $("elleIpucu").hidden = $("elleAd").parentElement.hidden = r; $("elleAd").value = ""; $("elleSonuc").hidden = true; }
   (id === "pElle" ? $("elle") : acikPanel.querySelector(".kapat")).focus();
 }
@@ -697,7 +697,7 @@ $("elleDugme").addEventListener("click", () => {
   if (!barkod || !ne) return;
   // barkodu yalnız kesin bilinen Generic No'ya bağla: listede bulunan ya da tamamı yazılan
   const r = numaraAyikla(yazi), u = is === "etiket" ? bul(elleNumara(yazi) ?? "") : { generic: isSon?.no.length === 9 ? isSon.no : undefined }, g = u?.generic ?? (r.length === 9 || r.length === 12 ? genericSade(r) : "");
-  if (g) ogren(barkod, g);
+  if (g) { ogren(barkod, g); $(is === "etiket" ? "not" : "isBilgi").textContent += ($(is === "etiket" ? "not" : "isBilgi").textContent ? " " : "") + "Barkodu öğrendim, artık okutunca tanırım."; }
 });
 $("noYaz").addEventListener("click", () => { const b = bekleyenBarkod; panelAc("pElle", $("noYaz")); bekleyenBarkod = b; $("elleBilgi").textContent = b ? "Okuttuğun barkod: " + b : ""; });
 function hafizaYaz() { const n = Object.keys(tanidik).length; $("hafizaSil").hidden = !n; $("hafizaSil").firstElementChild.textContent = `Öğrenilen ${n} barkodu unut`; }
@@ -721,6 +721,7 @@ $("evExcel").addEventListener("click", () => { isAc("etiket"); if (!$("calis").h
 for (const b of document.querySelectorAll("[data-ev]")) b.addEventListener("click", evAc);
 $("barkodla").addEventListener("click", () => { if (bekleyenBarkod) isUygula(bekleyenBarkod); });
 $("sayFoto").addEventListener("change", e => { const l = [...e.target.files]; e.target.value = ""; if (l.length && say) sayFotograf(l); }); $("sayKaydet").addEventListener("click", sayKaydet);
+$("sayYazi").addEventListener("input", e => { const v = e.target.value.replace(/\D/g, "").slice(0, 4); e.target.value = v; if (!say) return; say.elle = v === "" ? 0 : Number(v) - say.duvar.adet; sayYaz(); }); $("sayYazi").addEventListener("keydown", e => { if (e.key === "Enter" && sayToplam()) { e.target.blur(); sayKaydet(); } });
 $("ekArti").addEventListener("click", () => { say.elle++; sayYaz(); }); $("ekEksi").addEventListener("click", () => { if (sayToplam()) say.elle--; sayYaz(); });
 $("geriAl").addEventListener("click", () => {
   if (is === "depo") { depo = isler.depoCikar(depo, depo.raf, isSon.no); isSakla(); $("isKart").dataset.ne = "kalsin"; $("isKarar").textContent = "Geri alındı"; $("isBilgi").textContent = depoYazi(isSon.no) || "Hiçbir rafta yazılı değil."; $("geriAl").hidden = true; sayaclar(); return; }
@@ -819,7 +820,7 @@ sesYaz();
 const kayit = saklaOku(ANAHTAR.liste, null);
 if (kayit?.urunler?.length) {
   liste = { ad: kayit.ad, notlar: kayit.notlar ?? [], sutunlar: kayit.sutunlar, yalnizGeneric: kayit.yalnizGeneric, sezonSor: kayit.sezonSor, ozet: kayit.ozet, bolge: kayit.bolge, urunler: new Map(kayit.urunler.map(([barkod, ad, eski, yeni, tur, sezon, taksitEski, taksitYeni, generic, beden, cins]) => [barkod, { barkod, ad, eski, yeni, tur, sezon, taksitEski, taksitYeni, generic, beden, cins }])) };
-  okutulan = new Set(saklaOku(ANAHTAR.okutulan, [])); if (sezonBul()) listeSakla();
+  okutulan = new Set(saklaOku(ANAHTAR.okutulan, [])); if (liste.notlar.some(n => n.startsWith("Sezon / outlet ürün yılından"))) { liste.notlar = liste.notlar.filter(n => !n.startsWith("Sezon / outlet ürün yılından")); for (const u of liste.urunler.values()) u.sezon = ""; } /* kural değişince kayıtlı liste de yeniden hesaplanır */ if (sezonBul()) listeSakla();
 }
 { const s = new URLSearchParams(location.search).get("is"); if (IS_ADI[s]) isAc(s); else evAc(); } // uygulama ana menüyle açılır; ?is=... ile doğrudan iş
 

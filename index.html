@@ -161,7 +161,7 @@
 
   /* sayım */
   #sayOrtu { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-  #sayDugme { margin-top: 6px; } #sayDugme .yan { margin-top: 10px; } #sayDugme .yan > * { flex: 1 1 0; padding: 0 8px; } #isUrun:empty { display: none; }
+  #sayDugme { margin-top: 6px; } #sayDugme .yan { margin-top: 10px; } #sayYazi { min-height: 50px; margin-top: 10px; background: var(--dolgu); } #sayDugme .yan > * { flex: 1 1 0; padding: 0 8px; } #isUrun:empty { display: none; }
   .saySatir { display: flex; align-items: center; justify-content: space-between; gap: 12px; } .sayKutu { font-size: 17px; color: var(--ikinci); } .sayKutu b { font-size: 52px; font-weight: 700; line-height: 1; letter-spacing: -.03em; color: var(--murekkep); font-variant-numeric: tabular-nums; } .sayKutu i { font-style: normal; font-size: 15px; } #sayDugme .say { gap: 8px; } #sayDugme .say button { width: 56px; min-height: 52px; border-radius: 14px; background: var(--dolgu); font-size: 26px; }
 
   /* RPT numaraları, seçim şeridi */
@@ -278,7 +278,7 @@
           <div id="bedenGrup" class="sekme" role="group" aria-label="Beden grubu"></div>
           <div id="bedenler" role="group" aria-label="Eksik numaralar"></div>
           <button id="geriAl" hidden>Son eklediğimi geri al</button>
-          <div id="sayDugme" hidden><div class="saySatir"><p class="sayKutu"><b id="sayKac" aria-live="polite">0</b> kutu <i id="sayEk"></i></p><div class="say"><button id="ekEksi" aria-label="Bir azalt">−</button><button id="ekArti" aria-label="Okunmayan kutuyu elle ekle">+</button></div></div><div class="yan"><button id="sayKaydet" class="ana">Kaydet</button><label class="dugme">Fotoğraftan oku<input id="sayFoto" type="file" accept="image/*" multiple hidden></label></div></div>
+          <div id="sayDugme" hidden><div class="saySatir"><p class="sayKutu"><b id="sayKac" aria-live="polite">0</b> kutu <i id="sayEk"></i></p><div class="say"><button id="ekEksi" aria-label="Bir azalt">−</button><button id="ekArti" aria-label="Okunmayan kutuyu elle ekle">+</button></div></div><input id="sayYazi" class="alan" inputmode="numeric" autocomplete="off" enterkeyhint="done" placeholder="Elle saydıysan toplamı yaz" aria-label="Elle sayılan toplam"><div class="yan"><button id="sayKaydet" class="ana">Kaydet</button><label class="dugme">Fotoğraftan oku<input id="sayFoto" type="file" accept="image/*" multiple hidden></label></div></div>
         </div>
       </article>
     </div>

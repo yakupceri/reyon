@@ -288,16 +288,16 @@ export const degisti = u => u.yeni == null || u.eski == null || fark(u.yeni, u.e
 export const cumle = s => (s ? s[0] + s.slice(1).toLocaleLowerCase("tr") : ""); // "İNDİRİM" -> "İndirim"
 /**
  * Listede sezon/outlet yazmıyorsa ürün yılından bulur (VARSAYIM; mağazadaki etiketlerle karşılaştırıldı): model adının sonundaki "6PR" 2026 ürünü demek,
- * Generic No da yıla göre büyüyor. En yeni yıl = SEZON, eskiler = OUTLET. Yıl kodu olmayan ürüne Generic No'sunun başına göre karar verir.
+ * Generic No da yıla göre büyüyor. En yeni İKİ yıl = SEZON, daha eskiler = OUTLET (26.12.2026: mağazada 5PR ürünün sezonda olduğu görüldü). Yıl kodu olmayan ürüne Generic No'sunun başına göre karar verir.
  * Dönen: { yil, sezon, outlet } ya da null (listede yeterli yıl kodu yok, dokunulmaz).
  */
 export function sezonTahmin(urunler, buYil = new Date().getFullYear()) {
   const l = [...urunler], yil = u => { const m = /(?:^|\s)(\d)PR$/.exec((u.ad ?? "").trim()); if (!m) return null; const y = Math.floor(buYil / 10) * 10 + Number(m[1]); return y > buYil + 1 ? y - 10 : y; };
   const say = new Map(), grup = new Map(); let n = 0; for (const u of l) { const y = yil(u); if (y) { n++; say.set(y, (say.get(y) ?? 0) + 1); } }
   if (n < 20) return null; const yeni = Math.max(...[...say].filter(([, k]) => k >= Math.max(5, n * 0.02)).map(([y]) => y)), bas = u => (u.generic?.length === 9 ? u.generic.slice(0, 4) : "");
-  for (const u of l) { const y = yil(u), b = bas(u); if (y && b) { const g = grup.get(b) ?? grup.set(b, [0, 0]).get(b); g[0]++; if (y >= yeni) g[1]++; } }
+  for (const u of l) { const y = yil(u), b = bas(u); if (y && b) { const g = grup.get(b) ?? grup.set(b, [0, 0]).get(b); g[0]++; if (y >= yeni - 1) g[1]++; } }
   let sinir = ""; for (const [b, [k, s]] of [...grup].filter(([, g]) => g[0] >= 10).sort((a, b) => (a[0] < b[0] ? 1 : -1))) { if (s * 2 < k) break; sinir = b; }
-  const r = { yil: yeni, sezon: 0, outlet: 0 }; for (const u of l) { const y = yil(u), b = bas(u); if (!u.sezon) u.sezon = y ? (y >= yeni ? "SEZON" : "OUTLET") : b && sinir ? (b >= sinir ? "SEZON" : "OUTLET") : ""; if (u.sezon === "SEZON") r.sezon++; else if (u.sezon === "OUTLET") r.outlet++; }
+  const r = { yil: yeni, sezon: 0, outlet: 0 }; for (const u of l) { const y = yil(u), b = bas(u); if (!u.sezon) u.sezon = y ? (y >= yeni - 1 ? "SEZON" : "OUTLET") : b && sinir ? (b >= sinir ? "SEZON" : "OUTLET") : ""; if (u.sezon === "SEZON") r.sezon++; else if (u.sezon === "OUTLET") r.outlet++; }
   return r;
 }
 export const tekEtiket = u => !!(u.generic && u.sezon && u.sezon !== "OUTLET");
