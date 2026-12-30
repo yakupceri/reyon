@@ -1,4 +1,9 @@
-// RPT (eksik numara isteme), iade ve transfer toplama: hesap ve yazı kısmı. Ekran uygulama.js'te. Hem sayfada hem `node test.mjs` içinde çalışır.
+// RPT (eksik numara isteme), iade ve transfer toplama, depo yeri, sayım: hesap ve yazı kısmı.
+// Ekran uygulama.js'te. Hem sayfada hem "node test.mjs" içinde çalışır.
+//
+// YAZIM KURALI (bu dosyada uygulanmaya başlandı, ayrıntısı TEKNIK.md'de):
+// her satırda tek iş, klasik for döngüsü, açık adlar, her işlevin üstünde ne yaptığını anlatan açıklama.
+// Excel okuyan üç işlev (katalogCikar, hedefCikar, stokCikar) henüz eski sıkışık yazımda; sırada.
 import { sutunBul, duz, genericSade, barkodSade, bizimMi, BIZIM_TIP } from "./oku.js";
 
 export const BEDEN = {
@@ -22,20 +27,150 @@ export function katalogCikar(satirlar, s) {
   return k;
 }
 
-// ---------- RPT: [{ no, ad, beden: { "40": 2 } }] ; no = Generic No ya da (bilinmiyorsa) barkod
-export function rptEkle(liste, { no, ad = "" }, beden, kac = 1) {
-  const l = liste.map(x => ({ ...x, beden: { ...x.beden } })); let x = l.find(y => y.no === no);
-  if (!x) { if (kac < 0) return l; l.unshift(x = { no, ad, beden: {} }); }
-  if (!x.ad) x.ad = ad;
-  const n = (x.beden[beden] ?? 0) + kac; if (n > 0) x.beden[beden] = n; else delete x.beden[beden];
-  return l.filter(y => Object.keys(y.beden).length);
+/** Değer yoksa (undefined ya da null) yedeği verir. */
+function yoksa(deger, yedek) {
+  if (deger === undefined || deger === null) {
+    return yedek;
+  }
+  return deger;
 }
-const sira = b => { const n = Number(b); return Number.isFinite(n) ? n : 100 + BEDEN.tekstil.indexOf(b); };
-export const bedenler = x => Object.keys(x.beden).sort((a, b) => sira(a) - sira(b));
-export const rptAdet = l => l.reduce((t, x) => t + Object.values(x.beden).reduce((a, b) => a + b, 0), 0);
-export const bedenYazi = x => bedenler(x).map(b => b + (x.beden[b] > 1 ? " x" + x.beden[b] : "")).join(", ");
-export const rptMetni = (l, tarih = "") => ["RPT listesi: " + rptAdet(l) + " adet", tarih, "", ...l.map(x => (x.ad ? x.ad + "\n" : "") + x.no + ": " + bedenYazi(x))].join("\n");
-export const rptTablo = l => [["No", "Ürün", "Numara", "Adet"], ...l.flatMap(x => bedenler(x).map(b => [x.no, x.ad, b, x.beden[b]]))];
+
+// ---------- RPT ----------
+// RPT listesi şöyle tutulur: [{ no, ad, beden: { "40": 2 } }]
+// no = Generic No; bilinmiyorsa barkod.
+
+/** RPT listesinin kopyasını çıkarır: asıl liste değişmesin diye. */
+function rptKopyala(liste) {
+  const kopya = [];
+  for (let i = 0; i < liste.length; i++) {
+    const urun = Object.assign({}, liste[i]);
+    urun.beden = Object.assign({}, liste[i].beden);
+    kopya.push(urun);
+  }
+  return kopya;
+}
+
+/**
+ * Listeye bir numara ekler (kac = 1) ya da geri alır (kac = -1). Yeni listeyi döndürür, eskisine dokunmaz.
+ * Numarası kalmayan ürün listeden düşer.
+ */
+export function rptEkle(liste, urun, beden, kac = 1) {
+  const no = urun.no;
+  let ad = urun.ad;
+  if (ad === undefined) {
+    ad = "";
+  }
+
+  const yeni = rptKopyala(liste);
+
+  // ürün listede var mı?
+  let kayit = null;
+  for (let i = 0; i < yeni.length; i++) {
+    if (yeni[i].no === no) {
+      kayit = yeni[i];
+      break;
+    }
+  }
+
+  if (kayit === null) {
+    if (kac < 0) {
+      return yeni; // olmayan üründen numara geri alınmaz
+    }
+    kayit = { no: no, ad: ad, beden: {} };
+    yeni.unshift(kayit); // en son eklenen en üstte dursun
+  }
+  if (!kayit.ad) {
+    kayit.ad = ad;
+  }
+
+  const adet = yoksa(kayit.beden[beden], 0) + kac;
+  if (adet > 0) {
+    kayit.beden[beden] = adet;
+  } else {
+    delete kayit.beden[beden];
+  }
+
+  const sonuc = [];
+  for (let i = 0; i < yeni.length; i++) {
+    if (Object.keys(yeni[i].beden).length > 0) {
+      sonuc.push(yeni[i]);
+    }
+  }
+  return sonuc;
+}
+
+/** Numaraları sıralamak için: 38 < 39 < ... ; XS, S, M gibi bedenler rakamlardan sonra gelir. */
+function sira(beden) {
+  const sayi = Number(beden);
+  if (Number.isFinite(sayi)) {
+    return sayi;
+  }
+  return 100 + BEDEN.tekstil.indexOf(beden);
+}
+
+function bedenKarsilastir(a, b) {
+  return sira(a) - sira(b);
+}
+
+/** Ürünün istenen numaraları, küçükten büyüğe. */
+export function bedenler(urun) {
+  return Object.keys(urun.beden).sort(bedenKarsilastir);
+}
+
+/** Listedeki toplam çift sayısı. */
+export function rptAdet(liste) {
+  let toplam = 0;
+  for (let i = 0; i < liste.length; i++) {
+    const adetler = Object.values(liste[i].beden);
+    for (let j = 0; j < adetler.length; j++) {
+      toplam = toplam + adetler[j];
+    }
+  }
+  return toplam;
+}
+
+/** "40, 41 x2" gibi: numaralar, birden çok istenen "x adet" ile. */
+export function bedenYazi(urun) {
+  const parcalar = [];
+  const numaralar = bedenler(urun);
+  for (let i = 0; i < numaralar.length; i++) {
+    const numara = numaralar[i];
+    const adet = urun.beden[numara];
+    if (adet > 1) {
+      parcalar.push(numara + " x" + adet);
+    } else {
+      parcalar.push(numara);
+    }
+  }
+  return parcalar.join(", ");
+}
+
+/** Paylaşılacak yazı. */
+export function rptMetni(liste, tarih = "") {
+  const satirlar = ["RPT listesi: " + rptAdet(liste) + " adet", tarih, ""];
+  for (let i = 0; i < liste.length; i++) {
+    const urun = liste[i];
+    let satir = urun.no + ": " + bedenYazi(urun);
+    if (urun.ad) {
+      satir = urun.ad + "\n" + satir;
+    }
+    satirlar.push(satir);
+  }
+  return satirlar.join("\n");
+}
+
+/** Excel'e gidecek tablo: her numara bir satır. */
+export function rptTablo(liste) {
+  const tablo = [["No", "Ürün", "Numara", "Adet"]];
+  for (let i = 0; i < liste.length; i++) {
+    const urun = liste[i];
+    const numaralar = bedenler(urun);
+    for (let j = 0; j < numaralar.length; j++) {
+      tablo.push([urun.no, urun.ad, numaralar[j], urun.beden[numaralar[j]]]);
+    }
+  }
+  return tablo;
+}
 
 // ---------- iade / transfer toplama
 /**
@@ -58,26 +193,152 @@ export function hedefCikar(satirlar) {
   for (const x of Object.values(hedef)) { x.beden = Object.entries(x.bedenler).sort((a, b) => sira(a[0]) - sira(b[0])).map(([b, n]) => b + (adetJ >= 0 && n > 1 ? " x" + n : "")).join(", "); delete x.bedenler; }
   return { hedef, barkod, tipDisi, barkodlu: Object.keys(barkod).length > 0 };
 }
-/** okutma: [{ no, ad, koli }] ; her okutma bir çift. */
-export const ayrilan = (okutma, no) => okutma.filter(x => x.no === no).length;
-/** "ayir" | "fazla" | "kalsin" : bu ürün okutulunca ne denmeli (okutma eklenmeden önce). hedef null = listesiz, her şey ayrılır. */
+// okutma listesi şöyle tutulur: [{ no, ad, koli }] ; her okutma bir çift.
+
+/** Bu üründen şimdiye kadar kaç çift ayrıldı? */
+export function ayrilan(okutma, no) {
+  let adet = 0;
+  for (let i = 0; i < okutma.length; i++) {
+    if (okutma[i].no === no) {
+      adet = adet + 1;
+    }
+  }
+  return adet;
+}
+
+/**
+ * Ürün okutulunca ne denmeli (okutma listeye eklenmeden önce sorulur):
+ * "ayir" = ayır, "fazla" = istenen adet dolmuş, "kalsin" = listede yok.
+ * hedef null ise liste yüklenmemiştir, her şey ayrılır.
+ */
 export function karar(hedef, okutma, no) {
-  if (!hedef) return "ayir"; const h = hedef[no]; if (!h) return "kalsin";
-  return h.istenen != null && ayrilan(okutma, no) >= h.istenen ? "fazla" : "ayir";
+  if (!hedef) {
+    return "ayir";
+  }
+  const istenen = hedef[no];
+  if (!istenen) {
+    return "kalsin";
+  }
+  if (istenen.istenen != null && ayrilan(okutma, no) >= istenen.istenen) {
+    return "fazla";
+  }
+  return "ayir";
 }
-export function eksikler(hedef, okutma) { return Object.entries(hedef ?? {}).map(([no, h]) => ({ no, ...h, ayrilan: ayrilan(okutma, no) })).filter(x => (x.istenen == null ? x.ayrilan === 0 : x.ayrilan < x.istenen)); }
-/** Koli koli: [{ koli, adet, urun: [{ no, ad, adet }] }] */
+
+/** Daha tamamlanmamış ürünler. Adet yazmayan listede hiç ayrılmamış olanlar eksik sayılır. */
+export function eksikler(hedef, okutma) {
+  const sonuc = [];
+  const hedefler = yoksa(hedef, {});
+  const nolar = Object.keys(hedefler);
+  for (let i = 0; i < nolar.length; i++) {
+    const no = nolar[i];
+    const urun = Object.assign({ no: no }, hedefler[no], { ayrilan: ayrilan(okutma, no) });
+    let eksik;
+    if (urun.istenen == null) {
+      eksik = urun.ayrilan === 0;
+    } else {
+      eksik = urun.ayrilan < urun.istenen;
+    }
+    if (eksik) {
+      sonuc.push(urun);
+    }
+  }
+  return sonuc;
+}
+
+/** Okutulanları koli koli toplar: [{ koli, adet, urun: [{ no, ad, adet }] }], koli numarasına göre sıralı. */
 export function koliler(okutma) {
-  const m = new Map(); for (const x of okutma) { const k = m.get(x.koli) ?? m.set(x.koli, new Map()).get(x.koli), u = k.get(x.no) ?? k.set(x.no, { no: x.no, ad: x.ad, adet: 0 }).get(x.no); u.adet++; }
-  return [...m].sort((a, b) => a[0] - b[0]).map(([koli, u]) => ({ koli, adet: [...u.values()].reduce((t, x) => t + x.adet, 0), urun: [...u.values()] }));
+  const liste = [];
+  for (let i = 0; i < okutma.length; i++) {
+    const okunan = okutma[i];
+
+    // bu okutmanın kolisi listede var mı?
+    let koli = null;
+    for (let j = 0; j < liste.length; j++) {
+      if (liste[j].koli === okunan.koli) {
+        koli = liste[j];
+        break;
+      }
+    }
+    if (koli === null) {
+      koli = { koli: okunan.koli, adet: 0, urun: [] };
+      liste.push(koli);
+    }
+
+    // kolide bu ürün var mı?
+    let urun = null;
+    for (let j = 0; j < koli.urun.length; j++) {
+      if (koli.urun[j].no === okunan.no) {
+        urun = koli.urun[j];
+        break;
+      }
+    }
+    if (urun === null) {
+      urun = { no: okunan.no, ad: okunan.ad, adet: 0 };
+      koli.urun.push(urun);
+    }
+
+    urun.adet = urun.adet + 1;
+    koli.adet = koli.adet + 1;
+  }
+
+  liste.sort(function (a, b) {
+    return a.koli - b.koli;
+  });
+  return liste;
 }
+
+/** Paylaşılacak yazı: koli koli ürünler, altında eksikler (en çok 200 satır). */
 export function toplaMetni(baslik, hedef, okutma, tarih = "") {
-  const e = eksikler(hedef, okutma), s = [baslik + ": " + okutma.length + " çift", tarih];
-  for (const k of koliler(okutma)) s.push("", "Koli " + k.koli + " (" + k.adet + " çift)", ...k.urun.map(u => u.no + "  " + u.adet + " adet" + (u.ad ? "  " + u.ad : "")));
-  if (e.length) s.push("", "Bulunamayan / eksik: " + e.length + " ürün", ...e.slice(0, 200).map(x => x.no + (x.istenen != null ? "  " + x.ayrilan + " / " + x.istenen : "") + (x.ad ? "  " + x.ad : "")));
-  return s.join("\n");
+  const satirlar = [baslik + ": " + okutma.length + " çift", tarih];
+
+  const koliListesi = koliler(okutma);
+  for (let i = 0; i < koliListesi.length; i++) {
+    const koli = koliListesi[i];
+    satirlar.push("");
+    satirlar.push("Koli " + koli.koli + " (" + koli.adet + " çift)");
+    for (let j = 0; j < koli.urun.length; j++) {
+      const urun = koli.urun[j];
+      let satir = urun.no + "  " + urun.adet + " adet";
+      if (urun.ad) {
+        satir = satir + "  " + urun.ad;
+      }
+      satirlar.push(satir);
+    }
+  }
+
+  const eksik = eksikler(hedef, okutma);
+  if (eksik.length > 0) {
+    satirlar.push("");
+    satirlar.push("Bulunamayan / eksik: " + eksik.length + " ürün");
+    for (let i = 0; i < eksik.length && i < 200; i++) {
+      const urun = eksik[i];
+      let satir = urun.no;
+      if (urun.istenen != null) {
+        satir = satir + "  " + urun.ayrilan + " / " + urun.istenen;
+      }
+      if (urun.ad) {
+        satir = satir + "  " + urun.ad;
+      }
+      satirlar.push(satir);
+    }
+  }
+  return satirlar.join("\n");
 }
-export const toplaTablo = okutma => [["Koli", "No", "Ürün", "Adet"], ...koliler(okutma).flatMap(k => k.urun.map(u => [k.koli, u.no, u.ad, u.adet]))];
+
+/** Excel'e gidecek tablo. */
+export function toplaTablo(okutma) {
+  const tablo = [["Koli", "No", "Ürün", "Adet"]];
+  const koliListesi = koliler(okutma);
+  for (let i = 0; i < koliListesi.length; i++) {
+    const koli = koliListesi[i];
+    for (let j = 0; j < koli.urun.length; j++) {
+      const urun = koli.urun[j];
+      tablo.push([koli.koli, urun.no, urun.ad, urun.adet]);
+    }
+  }
+  return tablo;
+}
 
 // ---------- stok: hangi numaradan kaç adet
 const BEDEN_BASLIK = /^((1[5-9]|[2-4]\d|5[0-2])( 5)?|xs|s|m|l|xl|xxl|2xl|3xl)$/;
@@ -106,32 +367,258 @@ export function stokCikar(satirlar, magaza = "") {
   if (!Object.keys(stok).length) throw new Error("Listede okunabilir stok satırı yok.");
   return { stok, barkod, magaza };
 }
-/** Karta yazılacak sıralı numaralar: [["41", 2]]. Sıfır ve eksi adet 0 sayılır (numara var ama yok). */
-export const stokSatir = b => Object.entries(b ?? {}).map(([n, a]) => [n, Math.max(0, a)]).sort((x, y) => sira(x[0]) - sira(y[0]));
+/** Karta yazılacak sıralı numaralar: [["41", 2]]. Sıfır ve eksi adet 0 sayılır (numara var ama stokta yok). */
+export function stokSatir(bedenAdet) {
+  const satirlar = [];
+  const numaralar = Object.keys(yoksa(bedenAdet, {}));
+  for (let i = 0; i < numaralar.length; i++) {
+    const adet = bedenAdet[numaralar[i]];
+    satirlar.push([numaralar[i], Math.max(0, adet)]);
+  }
+  satirlar.sort(function (a, b) {
+    return sira(a[0]) - sira(b[0]);
+  });
+  return satirlar;
+}
+
+// ---------- Excel'in açtığı CSV ----------
+
+// satır sonu, sekme gibi görünmeyen işaretler: ürün adı yeni hücre ya da yeni satır açamasın
+const GORUNMEYEN = /[\x00-\x1f\x7f\u{85}\u{2028}\u{2029}]+/gu;
+// baştaki boşluklardan sonra = + - @ gelirse Excel bunu formül sanıp çalıştırabilir
+const FORMUL_BASI = /^\s*[=+\-@\u{FF1D}\u{FF0B}\u{FF0D}\u{FF20}]/u;
+
+/** Tabloyu (satırların dizisi) Excel'in açtığı yazıya çevirir. Her hücre tırnak içindedir. */
+export function csvYaz(tablo) {
+  const satirlar = [];
+  for (let i = 0; i < tablo.length; i++) {
+    const hucreler = [];
+    for (let j = 0; j < tablo[i].length; j++) {
+      let yazi = String(yoksa(tablo[i][j], ""));
+      yazi = yazi.replace(GORUNMEYEN, " ");
+      if (FORMUL_BASI.test(yazi)) {
+        yazi = "'" + yazi; // başına ' konunca Excel düz yazı sayar
+      }
+      yazi = yazi.replace(/"/g, '""');
+      hucreler.push('"' + yazi + '"');
+    }
+    satirlar.push(hucreler.join(";"));
+  }
+  // baştaki işaret (BOM) Türkçe harflerin Excel'de doğru görünmesi için
+  return "\u{FEFF}" + satirlar.join("\r\n") + "\r\n";
+}
+
+// ---------- depo yeri ----------
+// Depo şöyle tutulur: { raf: "seçili rafın adı", raflar: { "Sol 1": { no: { ad, kac } } } }
+// no = Generic No; bilinmiyorsa barkod.
+
+export function depoBos() {
+  return { raf: "", raflar: {} };
+}
+
+/** Deponun kopyası: asıl kayıt değişmesin diye. */
+function depoKopyala(depo) {
+  return JSON.parse(JSON.stringify(depo));
+}
+
+/** Rafa bir kutu yazar. Yeni depoyu döndürür. */
+export function depoEkle(depo, raf, no, ad = "") {
+  const yeni = depoKopyala(depo);
+  if (!yeni.raflar[raf]) {
+    yeni.raflar[raf] = {};
+  }
+  if (!yeni.raflar[raf][no]) {
+    yeni.raflar[raf][no] = { ad: ad, kac: 0 };
+  }
+  const kayit = yeni.raflar[raf][no];
+  kayit.kac = kayit.kac + 1;
+  if (!kayit.ad) {
+    kayit.ad = ad;
+  }
+  return yeni;
+}
+
+/** Raftan bir kutu düşer; hepsi = true ise o ürünün bütün kutularını siler. Yeni depoyu döndürür. */
+export function depoCikar(depo, raf, no, hepsi = false) {
+  const yeni = depoKopyala(depo);
+  const rafKaydi = yeni.raflar[raf];
+  if (!rafKaydi || !rafKaydi[no]) {
+    return yeni;
+  }
+  if (hepsi) {
+    delete rafKaydi[no];
+    return yeni;
+  }
+  rafKaydi[no].kac = rafKaydi[no].kac - 1;
+  if (rafKaydi[no].kac < 1) {
+    delete rafKaydi[no];
+  }
+  return yeni;
+}
+
+function eslemeYok() {
+  return undefined;
+}
 
 /**
- * Excel'in açtığı CSV. Her hücre tırnak içinde, satır sonu ve sekme boşluğa çevrilir: ürün adı yeni hücre ya da satır açamasın.
- * Baştaki boşluklardan sonra = + - @ gelen yazının başına ' konur ki Excel formül sanıp çalıştırmasın.
+ * Ürün hangi raflarda, kaç kutu: [{ raf, kac }].
+ * esle(barkod) barkodun Generic No'sunu verir: rafa barkodla yazılmış kutu, ürün sonradan tanınınca da bulunur.
  */
-export const csvYaz = t => "\u{FEFF}" + t.map(r => r.map(h => { const y = String(h ?? "").replace(/[\x00-\x1f\x7f\u{85}\u{2028}\u{2029}]+/gu, " "); return '"' + (/^\s*[=+\-@\u{FF1D}\u{FF0B}\u{FF0D}\u{FF20}]/u.test(y) ? "'" + y : y).replace(/"/g, '""') + '"'; }).join(";")).join("\r\n") + "\r\n";
+export function depoBul(depo, no, esle = eslemeYok) {
+  const sonuc = [];
+  const rafAdlari = Object.keys(depo.raflar);
+  for (let i = 0; i < rafAdlari.length; i++) {
+    const raf = rafAdlari[i];
+    const kayitlar = depo.raflar[raf];
+    const nolar = Object.keys(kayitlar);
+    let kac = 0;
+    for (let j = 0; j < nolar.length; j++) {
+      if (nolar[j] === no || esle(nolar[j]) === no) {
+        kac = kac + kayitlar[nolar[j]].kac;
+      }
+    }
+    if (kac) {
+      sonuc.push({ raf: raf, kac: kac });
+    }
+  }
+  return sonuc;
+}
 
-// ---------- depo yeri: { raf: "Raf adı" (seçili), raflar: { ad: { no: { ad, kac } } } } ; no = Generic No ya da (bilinmiyorsa) barkod
-export const depoBos = () => ({ raf: "", raflar: {} });
-export function depoEkle(d, raf, no, ad = "") { const y = structuredCloneYa(d); y.raflar[raf] ??= {}; const x = (y.raflar[raf][no] ??= { ad, kac: 0 }); x.kac++; if (!x.ad) x.ad = ad; return y; }
-export function depoCikar(d, raf, no, hepsi = false) { const y = structuredCloneYa(d), x = y.raflar[raf]?.[no]; if (x && (hepsi || --x.kac < 1)) delete y.raflar[raf][no]; return y; }
-const structuredCloneYa = o => JSON.parse(JSON.stringify(o));
-/** Ürünün durduğu raflar: [{ raf, kac }]. esle: barkod -> Generic No; önce barkodla konmuş kutu sonradan tanınınca da bulunur. */
-export const depoBul = (d, no, esle = () => undefined) => Object.entries(d.raflar).map(([raf, u]) => ({ raf, kac: Object.entries(u).reduce((t, [k, x]) => t + (k === no || esle(k) === no ? x.kac : 0), 0) })).filter(x => x.kac);
-export const depoAdet = d => Object.values(d.raflar).reduce((t, u) => t + Object.values(u).reduce((a, x) => a + x.kac, 0), 0);
-export const depoTablo = d => [["Raf", "No", "Ürün", "Kutu"], ...Object.entries(d.raflar).flatMap(([raf, u]) => Object.entries(u).map(([no, x]) => [raf, no, x.ad, x.kac]))];
-export const depoMetni = (d, tarih = "") => ["Depo yeri: " + depoAdet(d) + " kutu", tarih, ...Object.entries(d.raflar).flatMap(([raf, u]) => ["", raf, ...Object.entries(u).map(([no, x]) => no + "  " + x.kac + " kutu" + (x.ad ? "  " + x.ad : ""))])].join("\n");
+/** Depoda yazılı toplam kutu. */
+export function depoAdet(depo) {
+  let toplam = 0;
+  const raflar = Object.values(depo.raflar);
+  for (let i = 0; i < raflar.length; i++) {
+    const kayitlar = Object.values(raflar[i]);
+    for (let j = 0; j < kayitlar.length; j++) {
+      toplam = toplam + kayitlar[j].kac;
+    }
+  }
+  return toplam;
+}
 
-// ---------- sayım: { MDO150: { adet, an, kare } }
+/** Excel'e gidecek tablo. */
+export function depoTablo(depo) {
+  const tablo = [["Raf", "No", "Ürün", "Kutu"]];
+  const rafAdlari = Object.keys(depo.raflar);
+  for (let i = 0; i < rafAdlari.length; i++) {
+    const raf = rafAdlari[i];
+    const nolar = Object.keys(depo.raflar[raf]);
+    for (let j = 0; j < nolar.length; j++) {
+      const kayit = depo.raflar[raf][nolar[j]];
+      tablo.push([raf, nolar[j], kayit.ad, kayit.kac]);
+    }
+  }
+  return tablo;
+}
+
+/** Paylaşılacak yazı: raf raf kutular. */
+export function depoMetni(depo, tarih = "") {
+  const satirlar = ["Depo yeri: " + depoAdet(depo) + " kutu", tarih];
+  const rafAdlari = Object.keys(depo.raflar);
+  for (let i = 0; i < rafAdlari.length; i++) {
+    const raf = rafAdlari[i];
+    satirlar.push("");
+    satirlar.push(raf);
+    const nolar = Object.keys(depo.raflar[raf]);
+    for (let j = 0; j < nolar.length; j++) {
+      const kayit = depo.raflar[raf][nolar[j]];
+      let satir = nolar[j] + "  " + kayit.kac + " kutu";
+      if (kayit.ad) {
+        satir = satir + "  " + kayit.ad;
+      }
+      satirlar.push(satir);
+    }
+  }
+  return satirlar.join("\n");
+}
+
+// ---------- sayım ----------
+// Sayım şöyle tutulur: { MDO150: { adet, an, kodlar: { barkod: kaç kutu } } }
+
+// raf kodu: harf ya da rakamla başlar ve biter, arada boşluk . _ / - olabilir, en çok 20 işaret
+const RAF_KODU = /^[A-Z0-9](?:[A-Z0-9 ._\/-]{0,18}[A-Z0-9])$/;
+const URUN_BARKODU = /^\d{8,14}$/;
+
 /** Raf barkodundaki kod: "mdo150 " -> "MDO150". Ürün barkodu (8-14 rakam) raf sayılmaz, "" döner. */
-export const rafKodu = h => { const k = String(h ?? "").trim().toUpperCase().replace(/\s+/g, " "); return /^\d{8,14}$/.test(k) || !/^[A-Z0-9](?:[A-Z0-9 ._\/-]{0,18}[A-Z0-9])$/.test(k) ? "" : k; };
-const rafSirala = r => Object.entries(r).sort(([a], [b]) => a.localeCompare(b, "tr", { numeric: true }));
-export const sayimAdet = r => Object.values(r).reduce((t, x) => t + x.adet, 0);
-/** Raf raf, barkod barkod. bilgi(barkod) -> { no, ad, beden } (bilinmiyorsa boş) */
-export const sayimTablo = (r, bilgi = () => ({})) => [["Raf", "Barkod", "Generic", "Ürün", "Numara", "Adet", "Saat"], ...rafSirala(r).flatMap(([k, x]) => { const l = Object.entries(x.kodlar ?? {}), elle = x.adet - l.reduce((t, [, n]) => t + n, 0); return [...l.map(([b, n]) => { const u = bilgi(b); return [k, b, u.no ?? "", u.ad ?? "", u.beden ?? "", n, x.an]; }), ...(elle || !l.length ? [[k, "", "", l.length ? "Elle eklenen" : "", "", elle, x.an]] : [])]; }), ["Toplam", "", "", "", "", sayimAdet(r), ""]];
-export const sayimMetni = (r, tarih = "") => [`Sayım: ${Object.keys(r).length} raf, ${sayimAdet(r)} kutu`, tarih, "", ...rafSirala(r).map(([k, x]) => k + ": " + x.adet)].join("\n");
+export function rafKodu(ham) {
+  const kod = String(yoksa(ham, "")).trim().toUpperCase().replace(/\s+/g, " ");
+  if (URUN_BARKODU.test(kod)) {
+    return "";
+  }
+  if (!RAF_KODU.test(kod)) {
+    return "";
+  }
+  return kod;
+}
+
+/** Rafları ada göre sıralar; MDO20, MDO150'den önce gelir. Dönen: [[kod, kayıt], ...] */
+function rafSirala(raflar) {
+  const liste = Object.entries(raflar);
+  liste.sort(function (a, b) {
+    return a[0].localeCompare(b[0], "tr", { numeric: true });
+  });
+  return liste;
+}
+
+/** Bütün raflardaki toplam kutu. */
+export function sayimAdet(raflar) {
+  let toplam = 0;
+  const kayitlar = Object.values(raflar);
+  for (let i = 0; i < kayitlar.length; i++) {
+    toplam = toplam + kayitlar[i].adet;
+  }
+  return toplam;
+}
+
+function bilgiYok() {
+  return {};
+}
+
+/**
+ * Excel'e gidecek tablo: raf raf, barkod barkod.
+ * bilgi(barkod) -> { no, ad, beden } ; ürün tanınmıyorsa boş nesne.
+ * Kameranın saymadığı, elle eklenen (ya da düşülen) kutular ayrı satırda yazar.
+ */
+export function sayimTablo(raflar, bilgi = bilgiYok) {
+  const tablo = [["Raf", "Barkod", "Generic", "Ürün", "Numara", "Adet", "Saat"]];
+  const sirali = rafSirala(raflar);
+  for (let i = 0; i < sirali.length; i++) {
+    const raf = sirali[i][0];
+    const kayit = sirali[i][1];
+    const kodlar = yoksa(kayit.kodlar, {});
+    const barkodlar = Object.keys(kodlar);
+
+    let barkodluToplam = 0;
+    for (let j = 0; j < barkodlar.length; j++) {
+      const barkod = barkodlar[j];
+      const urun = bilgi(barkod);
+      tablo.push([raf, barkod, yoksa(urun.no, ""), yoksa(urun.ad, ""), yoksa(urun.beden, ""), kodlar[barkod], kayit.an]);
+      barkodluToplam = barkodluToplam + kodlar[barkod];
+    }
+
+    const elle = kayit.adet - barkodluToplam;
+    if (elle !== 0 || barkodlar.length === 0) {
+      let aciklama = "";
+      if (barkodlar.length > 0) {
+        aciklama = "Elle eklenen";
+      }
+      tablo.push([raf, "", "", aciklama, "", elle, kayit.an]);
+    }
+  }
+  tablo.push(["Toplam", "", "", "", "", sayimAdet(raflar), ""]);
+  return tablo;
+}
+
+/** Paylaşılacak yazı. */
+export function sayimMetni(raflar, tarih = "") {
+  const satirlar = ["Sayım: " + Object.keys(raflar).length + " raf, " + sayimAdet(raflar) + " kutu", tarih, ""];
+  const sirali = rafSirala(raflar);
+  for (let i = 0; i < sirali.length; i++) {
+    satirlar.push(sirali[i][0] + ": " + sirali[i][1].adet);
+  }
+  return satirlar.join("\n");
+}
+
+/** Ekrandaki liste için sıralı raflar. */
 export const sayimSatir = rafSirala;

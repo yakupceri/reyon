@@ -142,7 +142,22 @@ const buyuk = h => { const t = String(h ?? "").trim().toLocaleUpperCase("tr"); r
 export const turYaz = h => { const d = duz(h); return /\bindirim/.test(d) ? "İNDİRİM" : /\brevize/.test(d) ? "REVİZE" : buyuk(h); };
 export const sezonYaz = h => { const d = duz(h); return /\boutlet\b/.test(d) ? "OUTLET" : /^sezon\w*$/.test(d) ? "SEZON" : buyuk(h); };
 /** Excel'de bütün mağaza gruplarının satırları olabilir; "Liste Tipi" bu olanlar bizim, gerisi yüklenirken elenir. */
-export const BIZIM_TIP = "81";
+export let BIZIM_TIP = "81";
+
+/**
+ * Mağazanın liste tipini değiştirir (başka mağaza aynı Excel'i yükleyebilsin diye).
+ * Yalnız 1-4 rakam kabul eder; baştaki sıfırlar atılır. Geçersizse eski tip kalır.
+ */
+export function tipAyarla(deger) {
+  let yazi = String(deger ?? "").trim();
+  yazi = yazi.replace(/^0+/, "");
+  const gecerli = /^\d{1,4}$/.test(yazi);
+  if (!gecerli) {
+    return false;
+  }
+  BIZIM_TIP = yazi;
+  return true;
+}
 /** "81", 81.0, "081", "81 - Mağaza" -> bizim */
 export const bizimMi = h => duz(h).split(" ").some(p => p.replace(/^0+/, "") === BIZIM_TIP);
 export const sutunHarfi = j => { let s = ""; for (let n = j + 1; n > 0; n = Math.floor((n - 1) / 26)) s = String.fromCharCode(65 + ((n - 1) % 26)) + s; return s; };
@@ -254,7 +269,7 @@ export function listeCikar(satirlar, secim = {}) {
     const bizim = veri.filter(r => bizimMi(r[s.listeTipi]));
     if (!bizim.length) {
       const tipler = [...new Set(veri.map(r => String(r[s.listeTipi] ?? "").trim()).filter(Boolean))].slice(0, 6);
-      throw Object.assign(new Error(`Liste tipi ${BIZIM_TIP} olan satır yok.${tipler.length ? " Bu listede olanlar: " + tipler.join(", ") + "." : ""} Sütun yanlışsa 'Diğer sütunlar'dan düzelt; 'Yok' seçersen bütün satırlar alınır.`), { eksik: ["listeTipi"] });
+      throw Object.assign(new Error(`Liste tipi ${BIZIM_TIP} olan satır yok.${tipler.length ? " Bu listede olanlar: " + tipler.join(", ") + "." : ""} Mağazanın tipi başkaysa ya da sütun yanlışsa 'Diğer sütunlar'dan düzelt; 'Yok' seçersen bütün satırlar alınır.`), { eksik: ["listeTipi"] });
     }
     tipDisi = veri.length - bizim.length; veri = bizim;
   }

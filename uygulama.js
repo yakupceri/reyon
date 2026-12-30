@@ -1,6 +1,6 @@
 // Etiket Kontrol: ekranın davranışı. Liste okuma oku.js'te, kamera tara.js'te.
 // Hiçbir veri bu telefondan çıkmaz; tek istisna kullanıcının kendi bastığı "paylaş".
-import { dosyaSatirlari, listeCikar, sutunBul, sutunSecenekleri, sutunHarfi, barkodSade, fiyatYaz, fiyatParca, degisti, etiketNo, etiketKodu, etiketler, adYaz, genericSade, taksitTahmin, sezonTahmin, cumle, BIZIM_TIP, turBul, kalanMetni, bulunanMetni, numaraAyikla } from "./oku.js";
+import { dosyaSatirlari, listeCikar, sutunBul, sutunSecenekleri, sutunHarfi, barkodSade, fiyatYaz, fiyatParca, degisti, etiketNo, etiketKodu, etiketler, adYaz, genericSade, taksitTahmin, sezonTahmin, cumle, BIZIM_TIP, tipAyarla, turBul, kalanMetni, bulunanMetni, numaraAyikla } from "./oku.js";
 import { Tarayici, Suzgec, Sabit, fotoOku, kareKes, okuyucuKur } from "./tara.js";
 import { yaziOkuyucu, numaralar } from "./yazi.js";
 import { Sayac, fotoBarkodlari } from "./say.js";
@@ -9,9 +9,13 @@ import { etiketCiz, tuvalResim, zplYaz, cpclYaz, TUR, pencere, kodYaz, kodOku, y
 import { bluetoothVar, yaziciHazir, yaziciSec, yaziciHatirla, yaziciDene, yazdir, yaziciBilgi } from "./yazici.js";
 
 const $ = id => document.getElementById(id);
-const ANAHTAR = { liste: "etiket.liste", okutulan: "etiket.okutulan", ses: "etiket.ses", tanidik: "etiket.tanidik", is: "etiket.is", katalog: "etiket.katalog", rpt: "etiket.rpt", depo: "etiket.depo", sure: "etiket.sure", yazici: "etiket.yazici", bas: "etiket.bas", kagit: "etiket.kagit", sezon: "etiket.sezon", istasyon: "etiket.istasyon", raflar: "etiket.raflar", gecmis: "etiket.gecmis", fiyatlar: "etiket.fiyatlar", stok: "etiket.stok", iade: "etiket.iade", transfer: "etiket.transfer", bedenGrup: "etiket.bedenGrup" };
+const ANAHTAR = { liste: "etiket.liste", okutulan: "etiket.okutulan", ses: "etiket.ses", tanidik: "etiket.tanidik", is: "etiket.is", katalog: "etiket.katalog", rpt: "etiket.rpt", depo: "etiket.depo", sure: "etiket.sure", yazici: "etiket.yazici", bas: "etiket.bas", kagit: "etiket.kagit", sezon: "etiket.sezon", istasyon: "etiket.istasyon", raflar: "etiket.raflar", gecmis: "etiket.gecmis", fiyatlar: "etiket.fiyatlar", stok: "etiket.stok", iade: "etiket.iade", transfer: "etiket.transfer", bedenGrup: "etiket.bedenGrup", tip: "etiket.tip" };
 const saklaOku = (a, yoksa) => { try { return JSON.parse(localStorage.getItem(a)) ?? yoksa; } catch { return yoksa; } };
-const saklaYaz = (a, d) => { try { localStorage.setItem(a, JSON.stringify(d)); return true; } catch { return false; } };
+// "Bütün veriyi sil"den sonra sayfa kapanırken hiçbir kayıt geri yazılmasın diye.
+let yazmaKapali = false;
+const saklaYaz = (a, d) => { if (yazmaKapali) return false; try { localStorage.setItem(a, JSON.stringify(d)); return true; } catch { return false; } };
+// Mağazanın liste tipi telefonda saklanır; kayıt yoksa oku.js'teki varsayılan kalır.
+tipAyarla(saklaOku(ANAHTAR.tip, BIZIM_TIP));
 
 let liste = null;                    // { ad, urunler: Map, notlar: [] }
 let okutulan = new Set();
@@ -635,6 +639,7 @@ function panelAc(id, acan) {
   panelKapat(); acikPanel = $(id); panelAcan = acan; if (id === "pYazici") { $("yaziciYok").hidden = dogrudan(); $("yaziciAra").hidden = !dogrudan(); } acikPanel.hidden = false; document.querySelector("main").inert = true;
   if (id === "pBas") basPanel(); if (id === "pRaf") rafYaz();
   if (id === "pKalan") kalanlariYaz();
+  if (id === "pVeri") veriYaz();
   if (id === "pListe") $("kameraGunluk").textContent = "Kamera: " + (tarayici.gunluk.join(", ") || "henüz denenmedi") + ".";
   if (id === "pElle") { if ($("noYaz").hidden) bekleyenBarkod = ""; $("elleBilgi").textContent = bekleyenBarkod ? "Okuttuğun barkod bu ürüne bağlanacak: " + bekleyenBarkod : ""; } // soru ekrandaysa hangi düğmeden girilirse girilsin barkod öğrenilir
   if (id === "pElle") { const r = is === "sayim"; $("pElleBas").textContent = r ? "Raf kodunu yaz" : "Numarayı yaz"; $("elle").inputMode = r ? "text" : "numeric"; $("elle").placeholder = r ? "MDO150" : "Generic No ya da barkod"; $("elleIpucu").hidden = $("elleAd").parentElement.hidden = r; $("elleAd").value = ""; $("elleSonuc").hidden = true; }
@@ -667,6 +672,7 @@ function sutunEkrani(mesaj = "") {
     sel.value = bulunan[alan] == null ? "" : String(bulunan[alan]);
   }
   $("sutunHata").textContent = mesaj; $("digerSutun").open = false;
+  $("tipSutun").value = BIZIM_TIP;
   ekran("sutun");
 }
 function sutunUygula() {
@@ -674,6 +680,12 @@ function sutunUygula() {
   const dolu = Object.values(v).filter(x => x != null);
   if (v.barkod == null) { $("sutunHata").textContent = "Barkod sütununu seçmelisin."; return; }
   if (new Set(dolu).size !== dolu.length) { $("sutunHata").textContent = "Aynı sütunu iki iş için seçemezsin."; return; }
+  const tipSonuc = tipKaydet($("tipSutun").value);
+  if (tipSonuc === "gecersiz") {
+    $("sutunHata").textContent = TIP_HATA;
+    return;
+  }
+  tipYaz();
   try { listeKur(listeCikar(hamSatirlar, v), hamAd); } catch (h) { $("sutunHata").textContent = h.message; }
 }
 
@@ -807,6 +819,188 @@ $("sutunUygula").addEventListener("click", sutunUygula);
 $("sutunVazgec").addEventListener("click", () => (liste ? basla() : ekran("bos")));
 function sureYaz() { for (const b of $("sureSec").children) b.setAttribute("aria-pressed", String(Number(b.dataset.ms) === bekleme)); }
 for (const b of $("sureSec").children) b.addEventListener("click", () => { bekleme = Number(b.dataset.ms); saklaYaz(ANAHTAR.sure, bekleme); sureYaz(); });
+
+// ---------- mağazanın liste tipi ----------
+const TIP_HATA = "Liste tipi 1 ile 4 rakam arasında bir sayı olmalı.";
+
+/** Ayar ekranlarındaki liste tipi kutularına şimdiki tipi yazar. */
+function tipYaz() {
+  $("tipNo").value = BIZIM_TIP;
+  $("tipSutun").value = BIZIM_TIP;
+}
+
+/**
+ * Yazılan liste tipini kaydeder. Döndürdüğü: "gecersiz", "ayni" ya da "degisti".
+ * Tip değişince saklanan son fiyatlar silinir: onlar eski tipin (başka mağaza grubunun) fiyatlarıdır.
+ */
+function tipKaydet(yazi) {
+  const eski = BIZIM_TIP;
+  const oldu = tipAyarla(yazi);
+  if (!oldu) {
+    return "gecersiz";
+  }
+  if (BIZIM_TIP === eski) {
+    return "ayni";
+  }
+  saklaYaz(ANAHTAR.tip, BIZIM_TIP);
+  fiyatlar = {};
+  saklaYaz(ANAHTAR.fiyatlar, fiyatlar);
+  return "degisti";
+}
+
+/** "Excel ve ayarlar"daki kutu değişince çalışır. Yüklü liste eski tiple okunduğu için yeniden yükletir. */
+function tipKutusuDegisti() {
+  const sonuc = tipKaydet($("tipNo").value);
+  if (sonuc === "gecersiz") {
+    $("tipNo").value = BIZIM_TIP;
+    $("tipBilgi").textContent = TIP_HATA;
+    return;
+  }
+  tipYaz();
+  if (sonuc === "degisti") {
+    $("tipBilgi").textContent = "Liste tipi " + BIZIM_TIP + " oldu. Yüklü liste eski tiple okundu; Excel'i yeniden yükle.";
+  }
+}
+$("tipNo").addEventListener("change", tipKutusuDegisti);
+tipYaz();
+
+// ---------- telefondaki veri ----------
+/** "Telefondaki veri" ekranında gösterilen kayıtlar: [ANAHTAR içindeki ad, ekranda yazan ad]. */
+const VERI_ADI = [
+  ["liste", "Haftalık fiyat listesi"],
+  ["fiyatlar", "Son bilinen fiyatlar"],
+  ["katalog", "Ürün adları"],
+  ["tanidik", "Öğrenilen barkodlar"],
+  ["stok", "Stok listesi"],
+  ["okutulan", "Okutulanlar"],
+  ["gecmis", "Son okutulanlar"],
+  ["rpt", "RPT listesi"],
+  ["iade", "İade listesi"],
+  ["transfer", "Transfer listesi"],
+  ["depo", "Depo yeri"],
+  ["raflar", "Sayım"],
+  ["bas", "Basılacak etiketler"],
+];
+
+/** Bu uygulamanın telefonda tuttuğu bütün kayıtların adları ("etiket." ile başlayanlar). */
+function veriAnahtarlari() {
+  const adlar = [];
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const ad = localStorage.key(i);
+      if (ad && ad.startsWith("etiket.")) {
+        adlar.push(ad);
+      }
+    }
+  } catch {
+    return adlar;
+  }
+  return adlar;
+}
+
+/** Bir kaydın saklanan yazısının uzunluğu; kayıt yoksa 0. */
+function kayitBoyu(anahtar) {
+  let yazi = null;
+  try {
+    yazi = localStorage.getItem(anahtar);
+  } catch {
+    yazi = null;
+  }
+  if (yazi == null) {
+    return 0;
+  }
+  return yazi.length;
+}
+
+/** Uzunluğu okunur yazıya çevirir: "yok", "1 KB'tan az", "412 KB", "1,2 MB". Boş liste ("[]") de "yok" sayılır. */
+function boyutYaz(harf) {
+  if (harf <= 2) {
+    return "yok";
+  }
+  const kb = harf / 1024;
+  if (kb < 1) {
+    return "1 KB'tan az";
+  }
+  if (kb < 1024) {
+    return Math.round(kb) + " KB";
+  }
+  const mb = kb / 1024;
+  return mb.toLocaleString("tr-TR", { maximumFractionDigits: 1 }) + " MB";
+}
+
+/** Ekrana "ad ... değer" satırı çizer. */
+function veriSatir(ad, deger) {
+  const satir = document.createElement("div");
+  satir.className = "bilgiSatir";
+  const sol = document.createElement("span");
+  sol.textContent = ad;
+  const sag = document.createElement("b");
+  sag.textContent = deger;
+  satir.append(sol, sag);
+  return satir;
+}
+
+/** "Telefondaki veri" ekranını doldurur: her kayıt ne kadar yer tutuyor, toplam ne kadar. */
+function veriYaz() {
+  const kutu = $("veriListe");
+  kutu.textContent = "";
+  const gosterilen = new Set();
+  let toplam = 0;
+  for (let i = 0; i < VERI_ADI.length; i++) {
+    const anahtar = ANAHTAR[VERI_ADI[i][0]];
+    const boy = kayitBoyu(anahtar);
+    gosterilen.add(anahtar);
+    toplam = toplam + boy;
+    kutu.append(veriSatir(VERI_ADI[i][1], boyutYaz(boy)));
+  }
+  // Geri kalan kayıtlar ayarlardır: ses, bekleme süresi, liste tipi, kâğıt ölçüsü...
+  let ayar = 0;
+  const hepsi = veriAnahtarlari();
+  for (let i = 0; i < hepsi.length; i++) {
+    if (!gosterilen.has(hepsi[i])) {
+      ayar = ayar + kayitBoyu(hepsi[i]);
+    }
+  }
+  toplam = toplam + ayar;
+  kutu.append(veriSatir("Ayarlar", boyutYaz(ayar)));
+  $("veriToplam").textContent = boyutYaz(toplam);
+  veriSilAn = 0;
+  $("veriSil").firstElementChild.textContent = "Telefondaki bütün veriyi sil";
+}
+
+let veriSilAn = 0;
+
+/** İlk dokunuş sorar, 4 saniye içindeki ikinci dokunuş bütün kayıtları siler ve sayfayı baştan açar. */
+function veriSilDokundu() {
+  const simdi = Date.now();
+  if (simdi - veriSilAn > 4000) {
+    veriSilAn = simdi;
+    $("veriSil").firstElementChild.textContent = "Emin misin? Bir daha dokun: hepsi silinir";
+    setTimeout(veriSilVazgec, 4000);
+    return;
+  }
+  yazmaKapali = true;
+  const adlar = veriAnahtarlari();
+  for (let i = 0; i < adlar.length; i++) {
+    try {
+      localStorage.removeItem(adlar[i]);
+    } catch {
+      // silinemeyen kayıt kalır; sayfa yeniden açılınca ekranda görünür
+    }
+  }
+  location.reload();
+}
+
+/** İkinci dokunuş gelmediyse düğmenin yazısını eski hâline döndürür. */
+function veriSilVazgec() {
+  if (yazmaKapali) {
+    return;
+  }
+  if (Date.now() - veriSilAn >= 4000) {
+    $("veriSil").firstElementChild.textContent = "Telefondaki bütün veriyi sil";
+  }
+}
+$("veriSil").addEventListener("click", veriSilDokundu);
 sureYaz();
 function sesYaz() { $("sesDugme").checked = sesAcik; sesNotYaz(); }
 $("sesDugme").addEventListener("change", e => { sesAcik = e.target.checked; saklaYaz(ANAHTAR.ses, sesAcik); sesYaz(); if (sesAcik) { sesHazirla(); bip(GERI.ayni.ses); } });

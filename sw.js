@@ -1,6 +1,6 @@
 // İnternetsiz çalışma: uygulamanın bütün dosyaları ilk açılışta telefona alınır, sonra oradan verilir.
 // SURUM dosyaların içeriğinden hesaplanır; bir dosya değişince `node deneme/surum.mjs` çalıştır (test bunu denetler).
-const SURUM = "etiket-bccd8c610c52";
+const SURUM = "etiket-8c77d903c8e6";
 const DOSYALAR = [
   "./",
   "./index.html",
